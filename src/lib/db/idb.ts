@@ -57,3 +57,26 @@ export async function deleteAllClips(): Promise<void> {
   const database = await handle;
   await database.clear(STORE);
 }
+
+/**
+ * Ask the browser to make this origin's storage persistent.
+ *
+ * IndexedDB is best-effort by default, and browsers are documented to evict it
+ * alongside the Cache API when the device comes under storage pressure. For a
+ * consent record that is a data-loss risk worth closing. Chrome and Safari
+ * decide without prompting, based on how the person has interacted with the site
+ * before, so a refusal is normal and must not break anything.
+ */
+export type PersistenceState = 'granted' | 'denied' | 'unsupported';
+
+export async function requestPersistentStorage(): Promise<PersistenceState> {
+  if (typeof navigator === 'undefined' || !navigator.storage?.persist) {
+    return 'unsupported';
+  }
+  try {
+    if (await navigator.storage.persisted()) return 'granted';
+    return (await navigator.storage.persist()) ? 'granted' : 'denied';
+  } catch {
+    return 'denied';
+  }
+}

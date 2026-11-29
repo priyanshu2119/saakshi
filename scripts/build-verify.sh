@@ -1,21 +1,10 @@
 #!/usr/bin/env bash
-# Bundle the capsule verifier into a self-contained script for the static
-# verify page.
+# Convenience wrapper around the `build:verify` npm script.
 #
-# The page must work from file:// with no network, so every dependency has to be
-# inlined. An IIFE bundle is the simplest thing that cannot accidentally try to
-# fetch a module at runtime.
+# The flags live in package.json so there is one source of truth. Docker builds on
+# node:22-alpine, which has no bash, so the Dockerfile calls the npm script
+# directly; this file exists only for people who reach for the shell script first.
 set -euo pipefail
 
-OUT="public/verify/verify-lib.js"
-
-npx esbuild src/lib/capsule/verify-page-entry.ts \
-  --bundle \
-  --format=iife \
-  --global-name=SaakshiVerify \
-  --platform=browser \
-  --target=es2020 \
-  --minify \
-  --outfile="$OUT"
-
-echo "Bundled verifier -> $OUT ($(wc -c < "$OUT") bytes)"
+cd "$(dirname "$0")/.."
+exec npm run build:verify

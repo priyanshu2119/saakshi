@@ -12,7 +12,7 @@
     "test:watch": "vitest",
     "start": "node server/index.js",
     "lint": "eslint src/ --ext .ts,.tsx",
-    "build:verify": "bash scripts/build-verify.sh"
+    "build:verify": "esbuild src/lib/capsule/verify-page-entry.ts --bundle --format=iife --global-name=SaakshiVerify --platform=browser --target=es2020 --minify --outfile=public/verify/verify-lib.js"
   },
   "dependencies": {
     "@noble/hashes": "^2.4.0",

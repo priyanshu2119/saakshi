@@ -182,3 +182,48 @@ otherwise is the one claim a defence lawyer could dismantle.
 **The moat is not the code.** Hashing is free and certificate generators exist. The
 moat is capture-time proof, a comprehension check that is defensible in a hearing,
 an accountable human in the loop, and lawyer-reviewed explanation scripts.
+
+---
+
+## 11. Why a web app now, and a native app next
+
+The obvious objection: *wouldn't an app be better?* For the long run, yes, and it is
+worth being precise about where and why.
+
+**What a native client unlocks that the browser cannot:**
+
+| Capability | Web today | Native |
+|---|---|---|
+| Prove the device is genuine and unmodified | Not possible | Android key attestation, Play Integrity `MEETS_STRONG_INTEGRITY` |
+| Prove the signing key lives in secure hardware | Key sits in IndexedDB | Keystore bound to TEE / StrongBox; key material never leaves it |
+| Survive the screen locking mid-recording | Fragile — backgrounded tabs get throttled or killed | Foreground service |
+| Keep evidence after storage pressure | IndexedDB is **best-effort and evictable** | App-private storage, not evicted |
+
+That last row is not theoretical. IndexedDB, the Cache API and browser storage in
+general are evictable when the device is short of space, and the mitigation is to
+opt in with `navigator.storage.persist()`. We now request it and show the result as
+a **Storage: Persistent / Best-effort** chip, because a consent record that quietly
+disappears is worse than one that was never captured.
+
+The attestation gap is the substantive one. Today the certificate says the time and
+place are device-reported and unverified, because a web app genuinely cannot do
+better. A native client with hardware key attestation and a server-issued nonce can
+sign the manifest with a key the hardware vouches for — which is exactly what
+Section 63(4) Part A is reaching for when it asks for device particulars.
+
+**Why we still shipped the web version this round:**
+
+1. The brief is `docker compose up` and a judge running it. An APK cannot be judged.
+2. Field staff get a link, not a Play Store install, on phones with little free space.
+3. There is no store review cycle between finding a rubric bug and fixing it.
+
+**Why this is a client change, not a rewrite:** the capsule format is
+platform-agnostic. The chain, the manifest and the signature do not care whether
+the bytes came from `MediaRecorder` or `AVAudioRecorder`. Swapping the capture
+client leaves every previously sealed capsule verifiable — which is the property
+that makes the format worth having.
+
+**The pragmatic Round 3 path** is a Capacitor wrap of the existing React app: keep
+the screens and the rubric, swap the capture and key layers for native ones, and add
+attestation to the manifest. The verify page stays web forever, because verification
+must need zero trust and zero install.

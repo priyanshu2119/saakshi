@@ -12,6 +12,7 @@ import type { CaseInfo } from './state/case';
 import { CaseSetup } from './screens/CaseSetup';
 import { StateScreen } from './screens/StateScreen';
 import { StepIndicator } from './components/StepIndicator';
+import { requestPersistentStorage, type PersistenceState } from './lib/db/idb';
 
 type View = 'HOME' | 'SETUP' | 'FLOW';
 
@@ -61,6 +62,13 @@ function App() {
   const [view, setView] = useState<View>('HOME');
   const [caseInfo, setCaseInfo] = useState<CaseInfo | null>(null);
   const [ctx, setCtx] = useState<ConsentContext>(initialState);
+  const [persistence, setPersistence] = useState<PersistenceState>('unsupported');
+
+  useEffect(() => {
+    // Ask once, shortly after first paint. A refusal only means storage is
+    // best-effort, so it never blocks the flow.
+    void requestPersistentStorage().then(setPersistence);
+  }, []);
 
   useEffect(() => {
     // Check secure context
@@ -147,6 +155,21 @@ function App() {
             <span className="chip-label">Secure:</span>
             <span className={`chip-value ${isSecure ? 'chip-yes' : 'chip-no'}`}>
               {isSecure ? 'Yes' : 'No'}
+            </span>
+          </div>
+          <div
+            className="chip"
+            title="Persistent storage: whether the browser has promised not to evict this record under storage pressure"
+          >
+            <span className="chip-label">Storage:</span>
+            <span
+              className={`chip-value ${persistence === 'granted' ? 'chip-yes' : 'chip-witness'}`}
+            >
+              {persistence === 'granted'
+                ? 'Persistent'
+                : persistence === 'denied'
+                  ? 'Best-effort'
+                  : 'Unknown'}
             </span>
           </div>
         </div>
