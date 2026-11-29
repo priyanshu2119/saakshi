@@ -7,6 +7,19 @@ set -euo pipefail
 echo "=== SAAKSHI Cold Start Test ==="
 echo ""
 
+# Preflight: if docker is not reachable without sudo, say so plainly instead of
+# failing three steps later with a socket error that looks like a code problem.
+if ! docker info > /dev/null 2>&1; then
+  echo "Docker is not reachable as this user."
+  echo ""
+  echo "Either start the daemon (systemctl start docker), add yourself to the"
+  echo "docker group and re-log in, or run this script with sudo:"
+  echo ""
+  echo "    sudo bash scripts/cold-start-test.sh"
+  echo ""
+  exit 1
+fi
+
 # Step 1: Tear down any existing containers and volumes
 echo "[1/6] Tearing down existing containers..."
 docker compose down -v --remove-orphans 2>/dev/null || true

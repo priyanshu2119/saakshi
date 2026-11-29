@@ -5,14 +5,14 @@
   "type": "module",
   "description": "Voice-first consent capsule for low-literacy borrowers — Hindi teach-back with tamper-evident sealing",
   "scripts": {
-    "dev": "vite",
+    "dev": "npm run build:verify && vite",
     "build": "tsc -b && npm run build:verify && vite build",
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
     "start": "node server/index.js",
-    "lint": "eslint src/ --ext .ts,.tsx",
-    "build:verify": "esbuild src/lib/capsule/verify-page-entry.ts --bundle --format=iife --global-name=SaakshiVerify --platform=browser --target=es2020 --minify --outfile=public/verify/verify-lib.js"
+    "build:verify": "esbuild src/lib/capsule/verify-page-entry.ts --bundle --format=iife --global-name=SaakshiVerify --platform=browser --target=es2020 --minify --outfile=public/verify/verify-lib.js",
+    "cold-start": "bash scripts/cold-start-test.sh"
   },
   "dependencies": {
     "@noble/hashes": "^2.4.0",
