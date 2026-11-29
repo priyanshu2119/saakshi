@@ -1,6 +1,19 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import hi from './i18n/hi.json';
 import en from './i18n/en.json';
+import { t } from './i18n';
+import {
+  initialState,
+  transition,
+  type ConsentContext,
+  type ConsentEvent,
+} from './state/machine';
+import type { CaseInfo } from './state/case';
+import { CaseSetup } from './screens/CaseSetup';
+import { StateScreen } from './screens/StateScreen';
+import { StepIndicator } from './components/StepIndicator';
+
+type View = 'HOME' | 'SETUP' | 'FLOW';
 
 interface HealthStatus {
   ok: boolean;
@@ -45,6 +58,10 @@ function App() {
   const [isSecure, setIsSecure] = useState(true);
   const [loading, setLoading] = useState(true);
 
+  const [view, setView] = useState<View>('HOME');
+  const [caseInfo, setCaseInfo] = useState<CaseInfo | null>(null);
+  const [ctx, setCtx] = useState<ConsentContext>(initialState);
+
   useEffect(() => {
     // Check secure context
     setIsSecure(window.isSecureContext);
@@ -60,6 +77,18 @@ function App() {
         setLoading(false);
       });
   }, []);
+
+  const dispatch = useCallback((event: ConsentEvent) => {
+    setCtx((current) => transition(current, event));
+  }, []);
+
+  const resetToHome = useCallback(() => {
+    // Leaving an in-progress case discards it, so make it deliberate.
+    if (view === 'FLOW' && !window.confirm(t('confirmBack'))) return;
+    setCtx(initialState);
+    setCaseInfo(null);
+    setView('HOME');
+  }, [view]);
 
   const speech = detectSpeechCapabilities(health);
 
@@ -87,10 +116,11 @@ function App() {
         </div>
       )}
 
-      <main className="app-main">
+      {view === 'HOME' && (
+        <main className="app-main">
         <button
           className="btn-primary"
-          disabled
+          onClick={() => setView('SETUP')}
           aria-label={en.startNewConsent}
         >
           <span className="btn-icon">🎙️</span>
@@ -137,6 +167,31 @@ function App() {
           </p>
         )}
       </main>
+      )}
+
+      {view === 'SETUP' && (
+        <CaseSetup
+          onStart={(info) => {
+            setCaseInfo(info);
+            setCtx(initialState);
+            setView('FLOW');
+            dispatch({ type: 'START_CASE' });
+          }}
+          onCancel={() => setView('HOME')}
+        />
+      )}
+
+      {view === 'FLOW' && (
+        <>
+          <StepIndicator current={ctx.state} />
+          <StateScreen
+            ctx={ctx}
+            info={caseInfo}
+            dispatch={dispatch}
+            onBackToStart={resetToHome}
+          />
+        </>
+      )}
 
       <footer className="app-footer">
         <p>
