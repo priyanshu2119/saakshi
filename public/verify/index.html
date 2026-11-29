@@ -5,46 +5,124 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>SAAKSHI — Verify Capsule</title>
     <style>
+      :root {
+        --ink: #2c3e50;
+        --muted: #7f8c8d;
+        --line: #dee2e6;
+        --primary: #1a5276;
+        --ok: #27ae60;
+        --bad: #e74c3c;
+      }
+      * { box-sizing: border-box; }
       body {
         font-family: system-ui, -apple-system, sans-serif;
-        max-width: 640px;
+        max-width: 720px;
         margin: 2rem auto;
-        padding: 0 1rem;
+        padding: 0 1rem 3rem;
         line-height: 1.6;
-      }
-      h1 {
-        color: #1a5276;
-      }
-      .placeholder {
+        color: var(--ink);
         background: #f8f9fa;
-        border: 2px dashed #dee2e6;
-        padding: 2rem;
-        text-align: center;
+      }
+      h1 { color: var(--primary); font-size: 1.5rem; margin-bottom: 0.25rem; }
+      .sub { color: var(--muted); font-size: 0.9rem; margin-top: 0; }
+      .card {
+        background: #fff;
+        border: 1px solid var(--line);
         border-radius: 8px;
+        padding: 1.25rem;
+        margin-bottom: 1rem;
       }
-      .note {
+      #drop-zone {
+        border: 2px dashed var(--line);
+        border-radius: 8px;
+        padding: 2rem 1rem;
+        text-align: center;
+        cursor: pointer;
+        transition: border-color 0.15s, background 0.15s;
+      }
+      #drop-zone.dragging { border-color: var(--primary); background: #eef4f9; }
+      #drop-zone label { display: block; font-weight: 600; margin-bottom: 0.5rem; cursor: pointer; }
+      #capsule-file { margin-top: 0.5rem; }
+      .pill {
+        display: inline-block;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        padding: 0.5rem 1rem;
+        border-radius: 999px;
+        font-size: 0.95rem;
+        margin-bottom: 0.75rem;
+      }
+      .pill-ok { background: #eafaf1; color: var(--ok); border: 1px solid var(--ok); }
+      .pill-bad { background: #fdecea; color: var(--bad); border: 1px solid var(--bad); }
+      .errors, .warnings { margin: 0.5rem 0 0; padding-left: 1.2rem; font-size: 0.88rem; }
+      .errors li { color: var(--bad); }
+      .warnings li { color: #b9770e; }
+      .summary-row {
+        display: flex;
+        justify-content: space-between;
+        gap: 1rem;
+        border-bottom: 1px dashed var(--line);
+        padding: 0.35rem 0;
+        font-size: 0.85rem;
+      }
+      .summary-key { color: var(--muted); }
+      .summary-val {
+        font-family: ui-monospace, Menlo, monospace;
+        font-size: 0.78rem;
+        text-align: right;
+        word-break: break-all;
+        max-width: 60%;
+      }
+      button {
+        font: inherit;
         font-size: 0.9rem;
-        color: #7f8c8d;
-        margin-top: 1rem;
+        padding: 0.6rem 1rem;
+        border-radius: 6px;
+        border: 1px solid var(--bad);
+        color: var(--bad);
+        background: #fff;
+        cursor: pointer;
       }
+      button:disabled { opacity: 0.45; cursor: not-allowed; }
+      .note { font-size: 0.8rem; color: var(--muted); margin-top: 0.75rem; }
+      footer { font-size: 0.8rem; color: var(--muted); border-top: 1px solid var(--line); padding-top: 0.75rem; }
+      a { color: var(--primary); }
     </style>
   </head>
   <body>
     <h1>SAAKSHI — Verify Capsule</h1>
-    <div class="placeholder">
-      <p><strong>Verify page placeholder</strong></p>
-      <p>
-        This page will accept a capsule zip file (drag-and-drop or file picker)
-        and independently verify the hash chain and Ed25519 signature.
-      </p>
-      <p>Implementation in Milestone 7 (M7).</p>
+    <p class="sub">
+      Checks the hash chain and the Ed25519 signature of a sealed capsule, offline, without
+      trusting the lender who produced it.
+    </p>
+
+    <div class="card">
+      <div id="drop-zone">
+        <label for="capsule-file">Drop the capsule .zip here, or choose a file</label>
+        <input type="file" id="capsule-file" accept=".zip,application/zip" />
+      </div>
     </div>
-    <p class="note">
-      This static page works from <code>file://</code> or any origin.
-      It uses vendored crypto libraries (no CDN) for offline verification.
-    </p>
-    <p>
-      <a href="/">← Back to main screen</a>
-    </p>
+
+    <div class="card" id="result" hidden>
+      <div id="result-head"></div>
+      <div id="summary"></div>
+      <p class="note">
+        A capsule can only verify if every artifact hash matches, the chain recomputes to the same
+        root, and the manifest signature checks out against the embedded public key.
+      </p>
+      <button id="tamper-btn" type="button" disabled>Run tamper demo (flip one bit)</button>
+    </div>
+
+    <footer>
+      This page runs entirely in your browser with no network access and no analytics.
+      Verification tells you the record has not changed since it was sealed. It does not, on its
+      own, establish legal admissibility — that is for a court, and Part B of the certificate must
+      be completed by an expert.
+      <br /><br />
+      <a href="/">← Back to SAAKSHI</a>
+    </footer>
+
+    <script src="verify-lib.js"></script>
+    <script src="verify.js"></script>
   </body>
 </html>

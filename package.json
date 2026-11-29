@@ -11,7 +11,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "start": "node server/index.js",
-    "lint": "eslint src/ --ext .ts,.tsx"
+    "lint": "eslint src/ --ext .ts,.tsx",
+    "build:verify": "bash scripts/build-verify.sh"
   },
   "dependencies": {
     "@noble/hashes": "^2.4.0",

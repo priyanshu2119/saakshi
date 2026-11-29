@@ -184,7 +184,10 @@ export async function verifyCapsule(zipBlob: Blob): Promise<VerificationResult> 
       ...manifest.artifacts.map((a) => `artifacts/${a.filename}`),
     ]);
 
-    zip.forEach((relativePath) => {
+    zip.forEach((relativePath, entry) => {
+      // Directory entries are bookkeeping, not content. Reporting them as
+      // unexpected files would put a warning on every correctly built capsule.
+      if (entry.dir) return;
       if (!expectedFiles.has(relativePath)) {
         warnings.push(`Unexpected file in capsule: ${relativePath}`);
       }

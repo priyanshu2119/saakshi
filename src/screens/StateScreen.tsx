@@ -5,6 +5,7 @@ import type { CaseInfo } from '../state/case';
 import { evaluate, allFactsPresent } from '../lib/rubric';
 import type { FactResult } from '../lib/rubric/types';
 import { SEED_RUBRIC } from '../data/rubricConfig';
+import { buildCapsule } from '../lib/capsule/build';
 
 interface Props {
   ctx: ConsentContext;
@@ -56,10 +57,77 @@ export function StateScreen({ ctx, info, dispatch, onBackToStart }: Props) {
   const [transcript, setTranscript] = useState('');
   const [results, setResults] = useState<FactResult[] | null>(null);
 
+  const [sealed, setSealed] = useState<{ root: string; filename: string } | null>(null);
+  const [sealing, setSealing] = useState(false);
+
   function runCheck() {
     const evaluated = evaluate(transcript, SEED_RUBRIC);
     setResults(evaluated);
     dispatch({ type: 'COMPLETE_TEACHBACK', allFactsPresent: allFactsPresent(evaluated) });
+  }
+
+  /**
+   * Seal the case into a capsule and hand the operator the file.
+   *
+   * Each artifact is serialised once and that exact byte string is what gets
+   * hashed, so nothing is re-encoded between sealing and verification.
+   */
+  async function sealCapsule() {
+    if (!info) return;
+    setSealing(true);
+    try {
+      const enc = new TextEncoder();
+      const json = (value: unknown) => enc.encode(JSON.stringify(value, null, 2));
+
+      const artifacts = [
+        { id: 'case_facts', filename: '001_case_facts.json', mimeType: 'application/json', data: json(info.facts) },
+        {
+          id: 'teachback_transcript',
+          filename: '002_teachback_transcript.json',
+          mimeType: 'application/json',
+          data: json({ attempt: ctx.attempt, prompted: ctx.attempt > 1, transcript }),
+        },
+        { id: 'rubric_results', filename: '003_rubric_results.json', mimeType: 'application/json', data: json(results ?? []) },
+        {
+          id: 'witness',
+          filename: '004_witness.json',
+          mimeType: 'application/json',
+          data: json({ witness: info.witness, override: Boolean(ctx.witnessOverride), outcome: ctx.outcome ?? null }),
+        },
+        {
+          id: 'metadata',
+          filename: '005_metadata.json',
+          mimeType: 'application/json',
+          data: json({
+            app: 'SAAKSHI',
+            version: '0.1.0',
+            subject_name: info.subject_name,
+            place: info.place,
+            operator_name: info.operator_name,
+            identity_check: info.identity_check,
+            attempts: ctx.attempt,
+            outcome: ctx.outcome ?? null,
+            sealed_at: new Date().toISOString(),
+            note: 'Times and place are as reported by the device and were not independently verified.',
+          }),
+        },
+      ];
+
+      const built = await buildCapsule(crypto.randomUUID(), artifacts);
+      const filename = `saakshi-${built.manifest.capsuleId.slice(0, 8)}.zip`;
+
+      const url = URL.createObjectURL(built.zip);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = filename;
+      link.click();
+      URL.revokeObjectURL(url);
+
+      setSealed({ root: built.manifest.chain.root, filename });
+      dispatch({ type: 'SEAL_CAPSULE' });
+    } finally {
+      setSealing(false);
+    }
   }
 
   let title = '';
@@ -352,14 +420,23 @@ export function StateScreen({ ctx, info, dispatch, onBackToStart }: Props) {
     case 'SEAL':
       title = t('seal');
       body = (
-        <p className="screen-hint">
-          Hash chain, Ed25519 signature and the capsule zip land in M6. M1 proves the route only —
-          no placeholder hashes are shown.
-        </p>
+        <>
+          <p className="screen-hint">
+            Sealing hashes every artifact, links them into a chain and signs the manifest with this
+            device's Ed25519 key. The zip is written in your browser; nothing is uploaded.
+          </p>
+          {ctx.outcome === 'NOT_CONFIRMED' && (
+            <p className="verdict verdict-bad">
+              This case was not confirmed. The capsule will still record it, and the certificate will
+              carry that verdict rather than claim understanding.
+            </p>
+          )}
+          {sealing && <p className="screen-hint">Sealing…</p>}
+        </>
       );
       actions = (
-        <button className="btn-primary btn-compact" onClick={() => dispatch({ type: 'SEAL_CAPSULE' })}>
-          {t('next')}
+        <button className="btn-primary btn-compact" disabled={sealing} onClick={sealCapsule}>
+          Seal and download
         </button>
       );
       break;
@@ -367,10 +444,33 @@ export function StateScreen({ ctx, info, dispatch, onBackToStart }: Props) {
     case 'CERTIFICATE':
       title = t('certificate');
       body = (
-        <p className="screen-hint">
-          The Section 63(4)-aligned certificate is generated in M7. Wording will say “aligned with”,
-          never “court-ready”.
-        </p>
+        <>
+          {sealed ? (
+            <>
+              <p className="verdict verdict-ok">Capsule sealed</p>
+              <dl className="summary-list">
+                <div>
+                  <dt>File</dt>
+                  <dd>{sealed.filename}</dd>
+                </div>
+                <div>
+                  <dt>Chain root</dt>
+                  <dd className="mono">{sealed.root}</dd>
+                </div>
+              </dl>
+              <p className="screen-hint">
+                Open <strong>/verify/</strong> in a different browser and drop the zip in. It re-checks
+                every hash and the signature without trusting this device.
+              </p>
+            </>
+          ) : (
+            <p className="screen-hint">No capsule has been sealed in this session.</p>
+          )}
+          <p className="screen-hint">
+            The Section 63(4)-aligned certificate is generated in M7. Wording will say “aligned with”,
+            never “court-ready”, and Part B is left for an expert.
+          </p>
+        </>
       );
       actions = (
         <button className="btn-primary btn-compact" onClick={() => dispatch({ type: 'GENERATE_CERTIFICATE' })}>
