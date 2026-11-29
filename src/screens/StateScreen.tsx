@@ -9,6 +9,7 @@ import { SEED_RUBRIC } from '../data/rubricConfig';
 import { buildCapsule } from '../lib/capsule/build';
 import { renderCertificate } from '../lib/certificate/render';
 import { speak, stopSpeaking, type TtsMode } from '../lib/speech/tts';
+import { transcribe } from '../lib/speech/asr';
 import { blobToBytes, extensionFor, type Recording } from '../lib/capture/recorder';
 import { AudioCapture } from '../components/AudioCapture';
 
@@ -73,6 +74,34 @@ export function StateScreen({ ctx, info, dispatch, onBackToStart }: Props) {
   const [speaking, setSpeaking] = useState(false);
 
   const [clips, setClips] = useState<Record<string, Recording>>({});
+
+  const [transcribing, setTranscribing] = useState(false);
+  const [asrNote, setAsrNote] = useState<string | null>(null);
+
+  /**
+   * Send the recording for transcription and drop the result into the box.
+   *
+   * The box stays editable because ASR mishears things, and the operator is the
+   * one who knows what was actually said. Whatever this returns, the typed path
+   * still works — speech is an accelerator here, never a dependency.
+   */
+  async function runTranscription(recording: Recording) {
+    setTranscribing(true);
+    setAsrNote(null);
+    try {
+      const result = await transcribe(recording.blob);
+      if (result.transcript.length > 0) {
+        setTranscript(result.transcript);
+        setAsrNote('Transcribed automatically. Correct anything the machine misheard.');
+      } else {
+        setAsrNote(
+          `Could not transcribe (${result.reason ?? 'unknown reason'}). Type what the person said.`
+        );
+      }
+    } finally {
+      setTranscribing(false);
+    }
+  }
 
   /** Read every fact aloud, in order, stopping on the first voice that cannot speak. */
   async function playFacts() {
@@ -368,19 +397,26 @@ export function StateScreen({ ctx, info, dispatch, onBackToStart }: Props) {
             clipKey={`teachback_${ctx.attempt}_av`}
             maxSeconds={30}
             withVideo
-            onRecorded={(recording) =>
-              setClips((prev) => ({ ...prev, [`teachback_${ctx.attempt}_av`]: recording }))
-            }
+            onRecorded={(recording) => {
+              setClips((prev) => ({ ...prev, [`teachback_${ctx.attempt}_av`]: recording }));
+              void runTranscription(recording);
+            }}
           />
+          {transcribing && (
+            <p className="screen-hint" role="status">
+              Transcribing the recording…
+            </p>
+          )}
+          {asrNote && <p className="screen-hint">{asrNote}</p>}
         </>
       );
       actions = (
         <button
           className="btn-primary btn-compact"
-          disabled={transcript.trim().length === 0}
+          disabled={transcribing || transcript.trim().length === 0}
           onClick={runCheck}
         >
-          {t('checkUnderstanding')}
+          {transcribing ? 'Transcribing…' : t('checkUnderstanding')}
         </button>
       );
       break;
