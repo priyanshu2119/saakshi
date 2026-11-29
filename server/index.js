@@ -1,6 +1,7 @@
 import express from 'express';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { createSpeechRouter } from './routes/speech.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -40,6 +41,10 @@ app.get('/healthz', (req, res) => {
     },
   });
 });
+
+// Speech routes. Mounted before the static handlers so /api never falls through
+// to the SPA shell.
+app.use('/api', createSpeechRouter({ dataDir: DATA_DIR, env: process.env }));
 
 // Serve Vite build output
 const distPath = path.join(__dirname, '..', 'dist');

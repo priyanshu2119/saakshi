@@ -8,6 +8,7 @@ import type { FactResult } from '../lib/rubric/types';
 import { SEED_RUBRIC } from '../data/rubricConfig';
 import { buildCapsule } from '../lib/capsule/build';
 import { renderCertificate } from '../lib/certificate/render';
+import { speak, stopSpeaking, type TtsMode } from '../lib/speech/tts';
 
 interface Props {
   ctx: ConsentContext;
@@ -65,6 +66,25 @@ export function StateScreen({ ctx, info, dispatch, onBackToStart }: Props) {
     certificateHtml: string;
   } | null>(null);
   const [sealing, setSealing] = useState(false);
+
+  const [ttsMode, setTtsMode] = useState<TtsMode | null>(null);
+  const [speaking, setSpeaking] = useState(false);
+
+  /** Read every fact aloud, in order, stopping on the first voice that cannot speak. */
+  async function playFacts() {
+    const facts = info?.facts ?? [];
+    if (facts.length === 0) return;
+    setSpeaking(true);
+    try {
+      for (const fact of facts) {
+        const result = await speak(fact.read_aloud_hi);
+        setTtsMode(result.mode);
+        if (result.mode === 'none') break;
+      }
+    } finally {
+      setSpeaking(false);
+    }
+  }
 
   function runCheck() {
     const evaluated = evaluate(transcript, SEED_RUBRIC);
@@ -222,13 +242,37 @@ export function StateScreen({ ctx, info, dispatch, onBackToStart }: Props) {
               </li>
             ))}
           </ol>
-          <p className="screen-hint">Rate is read first on purpose. TTS arrives in M3.</p>
+          <p className="screen-hint">
+            Rate is read first on purpose. The subject only listens — nothing here asks them to read.
+          </p>
+          {ttsMode && (
+            <p className="screen-hint">
+              Voice: <strong>{ttsMode === 'sarvam' ? 'Sarvam (server)' : ttsMode === 'browser' ? 'browser voice' : 'none available'}</strong>
+              {ttsMode === 'none' && ' — read the text aloud yourself; the person can still answer by voice.'}
+            </p>
+          )}
         </>
       );
       actions = (
-        <button className="btn-primary btn-compact" onClick={() => dispatch({ type: 'COMPLETE_READ_ALOUD' })}>
-          {t('next')}
-        </button>
+        <>
+          <button
+            type="button"
+            className="btn-ghost"
+            disabled={speaking}
+            onClick={() => {
+              stopSpeaking();
+              setSpeaking(false);
+            }}
+          >
+            {speaking ? 'Stop' : '■'}
+          </button>
+          <button type="button" className="btn-ghost" disabled={speaking} onClick={playFacts}>
+            {speaking ? 'Speaking…' : '🔊 Play all'}
+          </button>
+          <button className="btn-primary btn-compact" onClick={() => dispatch({ type: 'COMPLETE_READ_ALOUD' })}>
+            {t('next')}
+          </button>
+        </>
       );
       break;
 
