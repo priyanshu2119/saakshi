@@ -39,6 +39,8 @@ export interface CapsuleManifest {
   signature: {
     algorithm: string;
     publicKey: string;
+    /** First 16 hex chars of SHA256(public key). Shown on the certificate Part B. */
+    keyId: string;
     signature: string;
   };
 }
@@ -96,6 +98,7 @@ export async function buildCapsule(
     signature: {
       algorithm: 'Ed25519',
       publicKey: bytesToHex(signer.publicKey),
+      keyId: signer.keyId,
       signature: bytesToHex(signature),
     },
   };

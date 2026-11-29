@@ -46,6 +46,7 @@ export interface CapsuleManifest {
   signature: {
     algorithm: string;
     publicKey: string;
+    keyId?: string;
     signature: string;
   };
 }
@@ -181,6 +182,9 @@ export async function verifyCapsule(zipBlob: Blob): Promise<VerificationResult> 
       'manifest.json',
       'hash_report.txt',
       'README.md',
+      // Derived after sealing: rendered from the finished manifest and therefore
+      // not part of the hash chain. One certificate, plus the summary page.
+      'certificate.html',
       ...manifest.artifacts.map((a) => `artifacts/${a.filename}`),
     ]);
 

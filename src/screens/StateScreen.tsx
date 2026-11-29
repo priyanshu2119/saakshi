@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import JSZip from 'jszip';
 import { t } from '../i18n';
 import type { ConsentContext, ConsentEvent, ConsentOutcome } from '../state/machine';
 import type { CaseInfo } from '../state/case';
@@ -6,6 +7,7 @@ import { evaluate, allFactsPresent } from '../lib/rubric';
 import type { FactResult } from '../lib/rubric/types';
 import { SEED_RUBRIC } from '../data/rubricConfig';
 import { buildCapsule } from '../lib/capsule/build';
+import { renderCertificate } from '../lib/certificate/render';
 
 interface Props {
   ctx: ConsentContext;
@@ -57,7 +59,11 @@ export function StateScreen({ ctx, info, dispatch, onBackToStart }: Props) {
   const [transcript, setTranscript] = useState('');
   const [results, setResults] = useState<FactResult[] | null>(null);
 
-  const [sealed, setSealed] = useState<{ root: string; filename: string } | null>(null);
+  const [sealed, setSealed] = useState<{
+    root: string;
+    filename: string;
+    certificateHtml: string;
+  } | null>(null);
   const [sealing, setSealing] = useState(false);
 
   function runCheck() {
@@ -114,16 +120,53 @@ export function StateScreen({ ctx, info, dispatch, onBackToStart }: Props) {
       ];
 
       const built = await buildCapsule(crypto.randomUUID(), artifacts);
+
+      // The certificate is derived from the finished manifest, so it cannot be
+      // part of the hash chain. It lives beside the chain, not inside it.
+      const certificateHtml = renderCertificate({
+        subjectName: info.subject_name,
+        place: info.place,
+        operatorName: info.operator_name,
+        witness: {
+          name: info.witness.name,
+          relation: info.witness.relation,
+          idType: info.witness.id_type,
+          idLast4: info.witness.id_last4,
+        },
+        facts: info.facts,
+        results: results ?? [],
+        attempts: ctx.attempt,
+        outcome:
+          ctx.outcome ?? (ctx.factsPresent ? 'CONFIRMED_BY_TEACHBACK' : 'NOT_CONFIRMED'),
+        rootChain: built.manifest.chain.root,
+        artifacts: built.manifest.artifacts.map((a, index) => ({
+          seq: index + 1,
+          filename: a.filename,
+          sha256: a.sha256,
+        })),
+        keyId: built.manifest.signature.keyId,
+        publicKey: built.manifest.signature.publicKey,
+        createdAt: built.manifest.createdAt,
+        asrMode: 'typed / dictated (no cloud speech configured)',
+        appVersion: '0.1.0',
+        deviceLabel: /Mobi|Android/i.test(navigator.userAgent) ? 'Mobile' : 'Desktop',
+      });
+
+      // Add the certificate into the same zip so one file carries both.
+      const zipWithCert = await JSZip.loadAsync(built.zip);
+      zipWithCert.file('certificate.html', certificateHtml);
+      const finalZip = await zipWithCert.generateAsync({ type: 'blob' });
+
       const filename = `saakshi-${built.manifest.capsuleId.slice(0, 8)}.zip`;
 
-      const url = URL.createObjectURL(built.zip);
+      const url = URL.createObjectURL(finalZip);
       const link = document.createElement('a');
       link.href = url;
       link.download = filename;
       link.click();
       URL.revokeObjectURL(url);
 
-      setSealed({ root: built.manifest.chain.root, filename });
+      setSealed({ root: built.manifest.chain.root, filename, certificateHtml });
       dispatch({ type: 'SEAL_CAPSULE' });
     } finally {
       setSealing(false);
@@ -467,9 +510,26 @@ export function StateScreen({ ctx, info, dispatch, onBackToStart }: Props) {
             <p className="screen-hint">No capsule has been sealed in this session.</p>
           )}
           <p className="screen-hint">
-            The Section 63(4)-aligned certificate is generated in M7. Wording will say “aligned with”,
-            never “court-ready”, and Part B is left for an expert.
+            The certificate is aligned with the Schedule to Section 63(4)(c), Bharatiya Sakshya
+            Adhiniyam 2023. Admissibility is for the court, and Part B is left blank for an expert.
           </p>
+          {sealed && (
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={() => {
+                const blob = new Blob([sealed.certificateHtml], { type: 'text/html' });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = 'certificate.html';
+                link.click();
+                URL.revokeObjectURL(url);
+              }}
+            >
+              Download certificate separately
+            </button>
+          )}
         </>
       );
       actions = (
