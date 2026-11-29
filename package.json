@@ -6,7 +6,7 @@
   "description": "Voice-first consent capsule for low-literacy borrowers — Hindi teach-back with tamper-evident sealing",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && npm run build:verify && vite build",
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",

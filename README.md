@@ -54,16 +54,62 @@ SAAKSHI is designed to run in offline or low-connectivity field conditions:
 - **Witness mode**: When ASR is unavailable, a witness manually checks each fact
 - **Offline-capable**: Service worker precaches the app shell (P1 feature)
 
+## What is actually implemented
+
+| Area | State |
+|---|---|
+| Consent flow, 15-state machine | Done. Illegal transitions return the existing state rather than throwing |
+| Hindi number parsing + rubric | Done. 64 tests, including every integer 0–100 and all six spec transcripts |
+| Hash chain, Ed25519, RFC 8785 | Done. Reproduces the published vectors, including root `4899a517…` |
+| Capsule zip | Done. Contains the certificate, a hash report and a verify README |
+| BSA s.63(4) certificate | Done. Part A filled, Part B left blank for an expert |
+| Static verify page | Done. Offline, drag-and-drop, with an in-memory tamper demo |
+| Audio/video capture | Done. WebM/Opus or MP4 per browser support, 15 s / 30 s caps |
+| Sarvam TTS/ASR | Server routes done; TTS works, ASR is wired for capture |
+| Operator dashboard | Not built (P1) |
+| Offline service worker | Not built (P1) |
+
+## How verification works
+
+1. Every artifact is hashed with SHA-256, and the plain hash is written into
+   `hash_report.txt` so anyone can check it with `sha256sum`.
+2. The artifacts are chained: `chain_i = SHA256(bytes_i ‖ chain_{i-1})`, with
+   `chain_0` being 32 zero bytes. Chaining the **bytes**, not the hashes, is what
+   makes the published test vectors reproduce.
+3. The manifest is canonicalised with RFC 8785 and signed with Ed25519. The
+   signature is the only field excluded from the signed bytes.
+4. The verify page recomputes all three from the zip alone. It needs no network,
+   no key, and no trust in the party that produced the capsule.
+
+Try it: seal a case, then open `/verify/` in a *different* browser and drop the
+zip in. Then press the tamper button — it flips one bit in memory and the page
+reports `HASH MISMATCH` naming the file and both hashes. Your file is untouched.
+
 ## Limitations
 
-- Device clock and GPS are self-reported (a web app cannot attest device integrity)
-- The rubric covers seeded facts in Hindi/Hinglish only
-- ASR errors are possible, hence the witness attestations
-- Legal admissibility is untested; Part B of the certificate must be completed by an expert
-- MOCK Aadhaar and placeholder thumbprint are demo-only
-- Stored audio/video is sensitive personal data
+These are stated plainly because a compliance product that oversells itself is
+worse than useless.
 
-**This is not legal advice.** The certificate is "aligned with Section 63(4)", not "court-ready".
+- **A web app cannot attest device integrity.** Time and place are whatever the
+  browser reports. The certificate says so on its face.
+- **A failed check is not proof of no understanding.** It means the answer did
+  not contain the expected facts. The witness and the recording are the
+  mitigation, not a guarantee.
+- **A coached person can parrot the numbers.** Open recall is attempted first and
+  prompted answers are labelled, but a determined bad actor with a rehearsed
+  borrower is out of scope.
+- **The rubric covers the seeded facts in Hindi/Hinglish only.** Other loan
+  products need their own fact definitions and keywords.
+- **ASR errors will happen** in noise or strong dialect. That is why the witness
+  gate exists and why a failure never renders as success.
+- **Legal admissibility is untested.** Part B of the certificate must be completed
+  by an expert. Nothing here has been tested in a court.
+- **MOCK Aadhaar and the placeholder thumbprint are demo-only** and are labelled as
+  such on screen.
+- **Stored audio is sensitive personal data.** Use consenting volunteers only.
+
+**This is not legal advice.** The certificate is *aligned with* Section 63(4), never
+"court-ready".
 
 ## Built With Voice
 
