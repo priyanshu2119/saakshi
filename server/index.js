@@ -2,6 +2,11 @@ import express from 'express';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { createSpeechRouter } from './routes/speech.js';
+import { loadEnv } from './lib/load-env.js';
+
+// Local convention only. In the container the environment comes from compose and
+// .env is excluded from the image, so this finds nothing and does nothing.
+loadEnv();
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
