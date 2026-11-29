@@ -1,0 +1,264 @@
+/* SAAKSHI — Main styles */
+
+:root {
+  --color-primary: #1a5276;
+  --color-primary-light: #2980b9;
+  --color-success: #27ae60;
+  --color-warning: #f39c12;
+  --color-danger: #e74c3c;
+  --color-bg: #f8f9fa;
+  --color-surface: #ffffff;
+  --color-text: #2c3e50;
+  --color-text-muted: #7f8c8d;
+  --color-border: #dee2e6;
+  --radius: 8px;
+  --shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  --font-hi: 'Noto Sans Devanagari', system-ui, sans-serif;
+  --font-en: system-ui, -apple-system, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: var(--font-en);
+  background: var(--color-bg);
+  color: var(--color-text);
+  line-height: 1.6;
+  min-height: 100vh;
+}
+
+.app {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 2rem 1rem;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Header */
+.app-header {
+  text-align: center;
+  margin-bottom: 2rem;
+}
+
+.app-title {
+  font-size: 2rem;
+  font-weight: 700;
+  color: var(--color-primary);
+  margin-bottom: 0.5rem;
+}
+
+.title-hi {
+  display: block;
+  font-family: var(--font-hi);
+  font-size: 2.2rem;
+}
+
+.title-en {
+  display: block;
+  font-size: 1.4rem;
+  color: var(--color-text-muted);
+  font-weight: 400;
+}
+
+.app-purpose {
+  font-size: 1rem;
+  color: var(--color-text-muted);
+  max-width: 480px;
+  margin: 0 auto;
+}
+
+.purpose-hi {
+  font-family: var(--font-hi);
+  display: block;
+  margin-bottom: 0.25rem;
+}
+
+.purpose-en {
+  font-style: italic;
+}
+
+/* Banner */
+.banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 1rem;
+  border-radius: var(--radius);
+  margin-bottom: 1.5rem;
+}
+
+.banner-warning {
+  background: #fef3cd;
+  border: 1px solid #ffc107;
+}
+
+.banner-icon {
+  font-size: 1.5rem;
+  flex-shrink: 0;
+}
+
+.banner-hi {
+  font-family: var(--font-hi);
+  font-weight: 500;
+  margin-bottom: 0.25rem;
+}
+
+.banner-en {
+  font-size: 0.9rem;
+  color: var(--color-text-muted);
+}
+
+/* Main */
+.app-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.5rem;
+}
+
+/* Primary button */
+.btn-primary {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1rem 2rem;
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: white;
+  background: var(--color-primary);
+  border: none;
+  border-radius: var(--radius);
+  cursor: pointer;
+  transition: background 0.2s, transform 0.1s;
+  min-width: 280px;
+  justify-content: center;
+  box-shadow: var(--shadow);
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: var(--color-primary-light);
+  transform: translateY(-1px);
+}
+
+.btn-primary:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.btn-icon {
+  font-size: 1.5rem;
+}
+
+.btn-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.btn-hi {
+  font-family: var(--font-hi);
+  font-size: 1.1rem;
+}
+
+.btn-en {
+  font-size: 0.85rem;
+  opacity: 0.85;
+}
+
+/* Status chips */
+.status-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: center;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.35rem 0.75rem;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  font-size: 0.85rem;
+}
+
+.chip-label {
+  color: var(--color-text-muted);
+  font-weight: 500;
+}
+
+.chip-value {
+  font-weight: 600;
+}
+
+.chip-sarvam,
+.chip-auto,
+.chip-yes {
+  color: var(--color-success);
+}
+
+.chip-browser {
+  color: var(--color-primary-light);
+}
+
+.chip-off,
+.chip-witness,
+.chip-no {
+  color: var(--color-warning);
+}
+
+/* Loading / status text */
+.loading-text,
+.version-text,
+.offline-text {
+  font-size: 0.9rem;
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+/* Footer */
+.app-footer {
+  margin-top: 2rem;
+  text-align: center;
+  padding-top: 1rem;
+  border-top: 1px solid var(--color-border);
+}
+
+.verify-link {
+  color: var(--color-primary-light);
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.verify-link:hover {
+  text-decoration: underline;
+}
+
+/* Responsive: 360px minimum */
+@media (max-width: 400px) {
+  .app {
+    padding: 1rem 0.75rem;
+  }
+
+  .app-title {
+    font-size: 1.6rem;
+  }
+
+  .title-hi {
+    font-size: 1.8rem;
+  }
+
+  .btn-primary {
+    min-width: 100%;
+    padding: 0.875rem 1.5rem;
+  }
+}

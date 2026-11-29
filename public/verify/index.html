@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SAAKSHI — Verify Capsule</title>
+    <style>
+      body {
+        font-family: system-ui, -apple-system, sans-serif;
+        max-width: 640px;
+        margin: 2rem auto;
+        padding: 0 1rem;
+        line-height: 1.6;
+      }
+      h1 {
+        color: #1a5276;
+      }
+      .placeholder {
+        background: #f8f9fa;
+        border: 2px dashed #dee2e6;
+        padding: 2rem;
+        text-align: center;
+        border-radius: 8px;
+      }
+      .note {
+        font-size: 0.9rem;
+        color: #7f8c8d;
+        margin-top: 1rem;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>SAAKSHI — Verify Capsule</h1>
+    <div class="placeholder">
+      <p><strong>Verify page placeholder</strong></p>
+      <p>
+        This page will accept a capsule zip file (drag-and-drop or file picker)
+        and independently verify the hash chain and Ed25519 signature.
+      </p>
+      <p>Implementation in Milestone 7 (M7).</p>
+    </div>
+    <p class="note">
+      This static page works from <code>file://</code> or any origin.
+      It uses vendored crypto libraries (no CDN) for offline verification.
+    </p>
+    <p>
+      <a href="/">← Back to main screen</a>
+    </p>
+  </body>
+</html>

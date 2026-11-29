@@ -1,0 +1,64 @@
+# Dependencies
+node_modules
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Build outputs
+dist
+dist-ssr
+*.local
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# Git
+.git
+.gitignore
+.gitattributes
+
+# Docker
+Dockerfile
+docker-compose.yml
+.dockerignore
+
+# Environment files
+.env
+.env.local
+.env.*.local
+
+# Data directory (runtime storage)
+data/capsules
+data/tts-cache
+
+# Documentation
+*.md
+!README.md
+PROMPTS
+SPEC.md
+TEST_VECTORS.md
+ANALYSIS.md
+DECK_AND_VIDEO.md
+REFERENCES.md
+REVIEW_PROMPTS.md
+README_START_HERE.md
+
+# Tests
+tests
+coverage
+*.test.ts
+*.test.tsx
+*.spec.ts
+*.spec.tsx
+
+# Scripts
+scripts
+
