@@ -62,5 +62,7 @@
   "contradicted": "विरोधाभासी",
   "uncertain": "अनिश्चित",
   "required": "यह फ़ील्ड आवश्यक है",
-  "numericOnly": "केवल 4 अंक दर्ज करें"
+  "numericOnly": "केवल 4 अंक दर्ज करें",
+  "transcript": "व्यक्ति ने क्या कहा (लिखें या बोलकर भरें)",
+  "checkUnderstanding": "समझ जाँचें"
 }

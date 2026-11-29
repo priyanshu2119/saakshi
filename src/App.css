@@ -695,3 +695,104 @@ body {
     align-self: stretch;
   }
 }
+
+/* ---------- M4: rubric result table ---------- */
+
+.field textarea {
+  font: inherit;
+  font-size: 1rem;
+  line-height: 1.7;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--color-text);
+  width: 100%;
+  resize: vertical;
+}
+
+.field textarea:focus {
+  outline: 3px solid var(--color-primary-light);
+  outline-offset: 2px;
+}
+
+.result-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0;
+  margin: 0.5rem 0;
+}
+
+.result-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.15rem 0.6rem;
+  padding: 0.55rem 0.7rem;
+  border-radius: 6px;
+  border-left: 4px solid var(--color-border);
+  background: #fbfcfd;
+}
+
+.result-fact {
+  font-family: var(--font-hi);
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.result-status {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.result-reason,
+.result-evidence {
+  grid-column: 1 / -1;
+  font-size: 0.78rem;
+  color: var(--color-text-muted);
+  line-height: 1.5;
+}
+
+.result-evidence {
+  font-family: var(--font-hi);
+  font-style: italic;
+}
+
+.result-present {
+  border-left-color: var(--color-success);
+  background: #f2fbf6;
+}
+
+.result-present .result-status {
+  color: var(--color-success);
+}
+
+.result-missing {
+  border-left-color: var(--color-warning);
+  background: #fffaf0;
+}
+
+.result-missing .result-status {
+  color: var(--color-warning);
+}
+
+.result-uncertain {
+  border-left-color: var(--color-primary-light);
+  background: #f4f8fb;
+}
+
+.result-uncertain .result-status {
+  color: var(--color-primary-light);
+}
+
+.result-contradicted {
+  border-left-color: var(--color-danger);
+  background: #fdf3f2;
+}
+
+.result-contradicted .result-status {
+  color: var(--color-danger);
+}

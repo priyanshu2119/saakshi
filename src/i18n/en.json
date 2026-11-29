@@ -62,5 +62,7 @@
   "contradicted": "Contradicted",
   "uncertain": "Uncertain",
   "required": "This field is required",
-  "numericOnly": "Enter exactly 4 digits"
+  "numericOnly": "Enter exactly 4 digits",
+  "transcript": "What the person said (type or dictate)",
+  "checkUnderstanding": "Check understanding"
 }

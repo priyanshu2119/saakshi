@@ -2,6 +2,9 @@ import { useState, type ReactNode } from 'react';
 import { t } from '../i18n';
 import type { ConsentContext, ConsentEvent, ConsentOutcome } from '../state/machine';
 import type { CaseInfo } from '../state/case';
+import { evaluate, allFactsPresent } from '../lib/rubric';
+import type { FactResult } from '../lib/rubric/types';
+import { SEED_RUBRIC } from '../data/rubricConfig';
 
 interface Props {
   ctx: ConsentContext;
@@ -23,6 +26,21 @@ function outcomeLabel(outcome?: ConsentOutcome): string {
   }
 }
 
+function statusLabel(status: FactResult['status']): string {
+  switch (status) {
+    case 'PRESENT':
+      return t('present');
+    case 'MISSING':
+      return t('missing');
+    case 'CONTRADICTED':
+      return t('contradicted');
+    case 'UNCERTAIN':
+      return t('uncertain');
+    default:
+      return status;
+  }
+}
+
 /**
  * Stub screens for every state after CASE_SETUP.
  * M1 only proves routing and that illegal transitions are unreachable;
@@ -32,6 +50,17 @@ export function StateScreen({ ctx, info, dispatch, onBackToStart }: Props) {
   const [ownWords, setOwnWords] = useState(false);
   const [noPrompting, setNoPrompting] = useState(false);
   const [noPressure, setNoPressure] = useState(false);
+
+  // Until speech-to-text lands (M3) the operator types what the person said.
+  // The rubric runs on the real text, so this is a genuine check, not a placeholder.
+  const [transcript, setTranscript] = useState('');
+  const [results, setResults] = useState<FactResult[] | null>(null);
+
+  function runCheck() {
+    const evaluated = evaluate(transcript, SEED_RUBRIC);
+    setResults(evaluated);
+    dispatch({ type: 'COMPLETE_TEACHBACK', allFactsPresent: allFactsPresent(evaluated) });
+  }
 
   let title = '';
   let body: ReactNode = null;
@@ -121,29 +150,35 @@ export function StateScreen({ ctx, info, dispatch, onBackToStart }: Props) {
           </p>
           <p className="screen-hint">
             {t('attempt')} {ctx.attempt} / {ctx.maxAttempts}
-            {ctx.state === 'TEACHBACK_PROMPTED' ? ' — prompted, so labelled as prompted' : ' — open recall, facts not listed'}
+            {ctx.state === 'TEACHBACK_PROMPTED'
+              ? ' — prompted, so this attempt is labelled as prompted'
+              : ' — open recall, the facts are deliberately not listed'}
           </p>
+          <label className="field">
+            <span className="field-label">{t('transcript')}</span>
+            <textarea
+              lang="hi"
+              rows={4}
+              autoComplete="off"
+              value={transcript}
+              onChange={(e) => setTranscript(e.target.value)}
+              placeholder="जैसे: ब्याज चौबीस प्रतिशत है, पचास हज़ार का लोन…"
+            />
+          </label>
           <p className="screen-hint">
-            Recording and transcription arrive in M2/M3. Until then the operator records the
-            rubric outcome by hand.
+            Audio capture and cloud speech arrive in M2/M3. The transcript below is fed to the
+            same deterministic rubric that will run on real audio, so this is a real check.
           </p>
         </>
       );
       actions = (
-        <>
-          <button
-            className="btn-ghost"
-            onClick={() => dispatch({ type: 'COMPLETE_TEACHBACK', allFactsPresent: false })}
-          >
-            {t('missing')}
-          </button>
-          <button
-            className="btn-primary btn-compact"
-            onClick={() => dispatch({ type: 'COMPLETE_TEACHBACK', allFactsPresent: true })}
-          >
-            {t('present')}
-          </button>
-        </>
+        <button
+          className="btn-primary btn-compact"
+          disabled={transcript.trim().length === 0}
+          onClick={runCheck}
+        >
+          {t('checkUnderstanding')}
+        </button>
       );
       break;
 
@@ -152,12 +187,32 @@ export function StateScreen({ ctx, info, dispatch, onBackToStart }: Props) {
       title = t('checking');
       body = (
         <>
-          <p className="screen-hint">
-            Rubric engine lands in M4. For M1 the outcome of the check is carried forward
-            unchanged; no LLM ever decides understanding.
-          </p>
           <p className={`verdict ${ctx.factsPresent ? 'verdict-ok' : 'verdict-bad'}`}>
             {ctx.factsPresent ? 'All facts PRESENT' : 'At least one fact not PRESENT'}
+          </p>
+          {results && (
+            <ul className="result-list">
+              {results.map((result) => {
+                const label =
+                  info?.facts.find((f) => f.id === result.fact_id)?.label_hi ?? result.fact_id;
+                return (
+                  <li key={result.fact_id} className={`result-row result-${result.status.toLowerCase()}`}>
+                    <span className="result-fact">{label}</span>
+                    <span className="result-status">{statusLabel(result.status)}</span>
+                    <span className="result-reason">{result.reason}</span>
+                    {result.evidence && (
+                      <span className="result-evidence" lang="hi">
+                        “{result.evidence}”
+                      </span>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          <p className="screen-hint">
+            No model decided this. Every status comes from the inspectable rules in
+            src/lib/rubric, and the engine runs identically offline.
           </p>
         </>
       );
