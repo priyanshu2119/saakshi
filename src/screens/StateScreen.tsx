@@ -9,6 +9,8 @@ import { SEED_RUBRIC } from '../data/rubricConfig';
 import { buildCapsule } from '../lib/capsule/build';
 import { renderCertificate } from '../lib/certificate/render';
 import { speak, stopSpeaking, type TtsMode } from '../lib/speech/tts';
+import { blobToBytes, extensionFor, type Recording } from '../lib/capture/recorder';
+import { AudioCapture } from '../components/AudioCapture';
 
 interface Props {
   ctx: ConsentContext;
@@ -70,6 +72,8 @@ export function StateScreen({ ctx, info, dispatch, onBackToStart }: Props) {
   const [ttsMode, setTtsMode] = useState<TtsMode | null>(null);
   const [speaking, setSpeaking] = useState(false);
 
+  const [clips, setClips] = useState<Record<string, Recording>>({});
+
   /** Read every fact aloud, in order, stopping on the first voice that cannot speak. */
   async function playFacts() {
     const facts = info?.facts ?? [];
@@ -105,25 +109,43 @@ export function StateScreen({ ctx, info, dispatch, onBackToStart }: Props) {
       const enc = new TextEncoder();
       const json = (value: unknown) => enc.encode(JSON.stringify(value, null, 2));
 
-      const artifacts = [
-        { id: 'case_facts', filename: '001_case_facts.json', mimeType: 'application/json', data: json(info.facts) },
+      // Audio sits alongside the JSON, in recording order. Numbering is applied
+      // after the list is built so a missing recording never leaves a gap.
+      const parts: Array<{ id: string; base: string; ext: string; mime: string; data: Uint8Array }> = [
+        { id: 'case_facts', base: 'case_facts', ext: 'json', mime: 'application/json', data: json(info.facts) },
+      ];
+
+      for (const [key, clip] of Object.entries(clips)) {
+        parts.push({
+          id: key,
+          base: key,
+          ext: extensionFor(clip.mimeType),
+          mime: clip.mimeType,
+          data: await blobToBytes(clip.blob),
+        });
+      }
+
+      parts.push(
         {
           id: 'teachback_transcript',
-          filename: '002_teachback_transcript.json',
-          mimeType: 'application/json',
+          base: 'teachback_transcript',
+          ext: 'json',
+          mime: 'application/json',
           data: json({ attempt: ctx.attempt, prompted: ctx.attempt > 1, transcript }),
         },
-        { id: 'rubric_results', filename: '003_rubric_results.json', mimeType: 'application/json', data: json(results ?? []) },
+        { id: 'rubric_results', base: 'rubric_results', ext: 'json', mime: 'application/json', data: json(results ?? []) },
         {
           id: 'witness',
-          filename: '004_witness.json',
-          mimeType: 'application/json',
+          base: 'witness',
+          ext: 'json',
+          mime: 'application/json',
           data: json({ witness: info.witness, override: Boolean(ctx.witnessOverride), outcome: ctx.outcome ?? null }),
         },
         {
           id: 'metadata',
-          filename: '005_metadata.json',
-          mimeType: 'application/json',
+          base: 'metadata',
+          ext: 'json',
+          mime: 'application/json',
           data: json({
             app: 'SAAKSHI',
             version: '0.1.0',
@@ -133,11 +155,19 @@ export function StateScreen({ ctx, info, dispatch, onBackToStart }: Props) {
             identity_check: info.identity_check,
             attempts: ctx.attempt,
             outcome: ctx.outcome ?? null,
+            recorded_clips: Object.keys(clips),
             sealed_at: new Date().toISOString(),
             note: 'Times and place are as reported by the device and were not independently verified.',
           }),
-        },
-      ];
+        }
+      );
+
+      const artifacts = parts.map((part, index) => ({
+        id: part.id,
+        filename: `${String(index + 1).padStart(3, '0')}_${part.base}.${part.ext}`,
+        mimeType: part.mime,
+        data: part.data,
+      }));
 
       const built = await buildCapsule(crypto.randomUUID(), artifacts);
 
@@ -279,9 +309,18 @@ export function StateScreen({ ctx, info, dispatch, onBackToStart }: Props) {
     case 'ASSENT':
       title = t('assent');
       body = (
-        <p className="read-aloud" lang="hi">
-          {t('assentPrompt')}
-        </p>
+        <>
+          <p className="read-aloud" lang="hi">
+            {t('assentPrompt')}
+          </p>
+          <AudioCapture
+            label="Assent recording"
+            clipKey="assent_av"
+            maxSeconds={15}
+            withVideo
+            onRecorded={(recording) => setClips((prev) => ({ ...prev, assent_av: recording }))}
+          />
+        </>
       );
       actions = (
         <>
@@ -321,9 +360,18 @@ export function StateScreen({ ctx, info, dispatch, onBackToStart }: Props) {
             />
           </label>
           <p className="screen-hint">
-            Audio capture and cloud speech arrive in M2/M3. The transcript below is fed to the
-            same deterministic rubric that will run on real audio, so this is a real check.
+            Record the answer if a microphone is available, then type or dictate what was said. The
+            rubric runs on that text, and the recording is sealed alongside it as the raw evidence.
           </p>
+          <AudioCapture
+            label="Teach-back recording"
+            clipKey={`teachback_${ctx.attempt}_av`}
+            maxSeconds={30}
+            withVideo
+            onRecorded={(recording) =>
+              setClips((prev) => ({ ...prev, [`teachback_${ctx.attempt}_av`]: recording }))
+            }
+          />
         </>
       );
       actions = (

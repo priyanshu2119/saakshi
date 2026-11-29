@@ -1,0 +1,151 @@
+/**
+ * Record button with a hard time cap and plain-language failures.
+ *
+ * The Blob this hands back is the exact bytes the browser produced. It is kept in
+ * React state for immediate sealing and mirrored into IndexedDB so a reload does
+ * not destroy evidence that has already been captured.
+ */
+
+import { useEffect, useRef, useState } from 'react';
+import { ClipRecorder, extensionFor, type CaptureError, type Recording } from '../lib/capture/recorder';
+import { putClip } from '../lib/db/idb';
+
+interface Props {
+  label: string;
+  clipKey: string;
+  maxSeconds: number;
+  withVideo?: boolean;
+  onRecorded: (recording: Recording) => void;
+  disabled?: boolean;
+}
+
+type Status = 'idle' | 'recording' | 'done' | 'error';
+
+export function AudioCapture({
+  label,
+  clipKey,
+  maxSeconds,
+  withVideo = false,
+  onRecorded,
+  disabled = false,
+}: Props) {
+  const [status, setStatus] = useState<Status>('idle');
+  const [elapsed, setElapsed] = useState(0);
+  const [problem, setProblem] = useState<string | null>(null);
+  const recorderRef = useRef<ClipRecorder | null>(null);
+  const timerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current !== null) window.clearInterval(timerRef.current);
+      recorderRef.current?.cancel();
+    };
+  }, []);
+
+  function stopTimer() {
+    if (timerRef.current !== null) {
+      window.clearInterval(timerRef.current);
+      timerRef.current = null;
+    }
+  }
+
+  async function finish() {
+    stopTimer();
+    const recorder = recorderRef.current;
+    if (!recorder) return;
+
+    try {
+      const recording = await recorder.stop();
+      setStatus('done');
+      onRecorded(recording);
+
+      // Best effort: a private-mode browser may refuse IndexedDB, and losing the
+      // mirror must not lose the recording that is already in memory.
+      void putClip(clipKey, recording.blob, {
+        mimeType: recording.mimeType,
+        extension: extensionFor(recording.mimeType),
+        durationMs: recording.durationMs,
+      }).catch(() => undefined);
+    } catch {
+      setStatus('error');
+      setProblem('Recording could not be saved.');
+    }
+  }
+
+  async function start() {
+    setProblem(null);
+    const recorder = new ClipRecorder();
+    recorderRef.current = recorder;
+
+    try {
+      await recorder.start(withVideo);
+    } catch (error) {
+      const captureError = error as CaptureError;
+      setStatus('error');
+      setProblem(captureError.message ?? 'Recording could not start.');
+      return;
+    }
+
+    setStatus('recording');
+    setElapsed(0);
+
+    const startedAt = Date.now();
+    timerRef.current = window.setInterval(() => {
+      const seconds = Math.floor((Date.now() - startedAt) / 1000);
+      setElapsed(seconds);
+      // Hard cap: the spec fixes these lengths, and an over-long clip would not
+      // fit the REST limits of the speech service anyway.
+      if (seconds >= maxSeconds) void finish();
+    }, 250);
+  }
+
+  function cancel() {
+    stopTimer();
+    recorderRef.current?.cancel();
+    setStatus('idle');
+    setElapsed(0);
+  }
+
+  return (
+    <div className="capture">
+      <div className="capture-head">
+        <span className="capture-label">{label}</span>
+        <span className="capture-hint">
+          {status === 'recording'
+            ? `${elapsed}s / ${maxSeconds}s`
+            : status === 'done'
+              ? 'recorded'
+              : `up to ${maxSeconds}s`}
+        </span>
+      </div>
+
+      <div className="capture-actions">
+        {status === 'recording' ? (
+          <>
+            <button type="button" className="btn-ghost btn-danger" onClick={cancel}>
+              Discard
+            </button>
+            <button type="button" className="btn-primary btn-compact" onClick={finish}>
+              Stop and keep
+            </button>
+          </>
+        ) : (
+          <button
+            type="button"
+            className={status === 'done' ? 'btn-secondary btn-verified' : 'btn-secondary'}
+            onClick={start}
+            disabled={disabled}
+          >
+            {status === 'done' ? '✓ Record again' : '🎙 Record'}
+          </button>
+        )}
+      </div>
+
+      {problem && (
+        <p className="capture-problem" role="alert">
+          {problem} You can continue by typing what the person said.
+        </p>
+      )}
+    </div>
+  );
+}
