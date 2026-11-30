@@ -1,148 +1,214 @@
-# SAAKSHI — 3 minute video
+# SAAKSHI — 3 minute video runbook
 
-A shot list, not a script to read aloud. Everything shown is real; nothing is
-mocked or re-enacted from a different run.
+Two people on camera. One laptop. One take if you can manage it.
 
-**Total: 180 seconds.** Record in one take if possible. Two takes are fine, but do
-not edit across a state change — a stitched demo looks like a faked demo.
+**Cast**
 
----
+| Role | Who | Job |
+|---|---|---|
+| **A — Operator** | Field agent / NGO worker | Drives the app, does the English narration, types where a field agent would type |
+| **B — Borrower** | The person consenting | Speaks Hindi: agrees, gets it wrong once, then gets it right |
 
-## 0:00 – 0:15 · The question
+**Use both people.** Not because it looks better — because the product's core claim
+is that *the witness is someone other than the operator*. A solo demo cannot show
+that separation, and a judge will spot it.
 
-**On screen:** A KFS page, dense Hindi text, then the SAAKSHI home screen.
-
-> "A borrower who cannot read agrees to a loan. The lender's file records a
-> thumbprint. It does not record understanding. RBI now requires an
-> acknowledgement that the terms were understood — so the question is: what
-> evidence do you actually have?"
-
----
-
-## 0:15 – 0:35 · Start the case
-
-**On screen:** Click **Start new consent**. Fill the borrower, place, operator and
-witness. Point at the red **MOCK** badge.
-
-> "No Aadhaar number is collected. The identity step is a labelled mock."
-
-Show the instalment field: type `50000`, `24`, `24` — **₹2,644** appears.
-
-> "The instalment is computed, never typed. That number is checked against a known
-> answer in the test suite."
+You do **not** need a third person. The witness gate is shown as a screen firing,
+and A says one honest line: *"In deployment the witness is a third person standing
+here; our camera operator holds that role in this recording."* Do not fake a
+witness signature.
 
 ---
 
-## 0:35 – 1:00 · Read aloud
+## Before you press record (15 minutes)
 
-**On screen:** Read-aloud screen. Press **Play all**. Let one or two facts speak.
+- [ ] `docker compose up -d` then confirm `curl localhost:3000/healthz` says
+      `tts:true asr:true`. **If it says false, stop** — the container has died
+      before and it cost a whole debugging session.
+- [ ] Open `http://localhost:3000` in **Chrome**, zoom 100%, window 1280 wide,
+      bookmarks bar hidden.
+- [ ] Click **Start new consent** once and **grant microphone AND camera** when
+      Chrome asks. Do this *before* filming so the permission dialog does not
+      appear mid-take. Then go back home.
+- [ ] Quiet room. The speech-to-text needs clean audio; a fan or a noisy laptop
+      will wreck B's transcript.
+- [ ] Machine volume **on** for the Hindi playback, but mute notifications
+      (do not disturb). One message ping ruins a take.
+- [ ] Have `npm test` ready in a terminal — you run it on camera at the end.
+- [ ] B learns the five facts. **No script on camera.**
 
-> "The terms are spoken in Hindi. The interest rate is read first, on purpose —
-> it is the fact borrowers most often get wrong."
+### What B must know by heart (coach for 5 minutes, no paper)
 
-If no Hindi voice is available, say so out loud and read it yourself. **Do not
-hide it.** Judges trust the person who names the fallback.
+| Fact | B says, in their own Hindi |
+|---|---|
+| rate | ब्याज चौबीस प्रतिशत है |
+| amount | पचास हज़ार रुपये का लोन |
+| instalment | हर महीने दो हज़ार छह सौ चौवालीस रुपये की किस्त |
+| tenure | चौबीस महीने |
+| collateral | ज़मीन गिरवी नहीं है |
+
+Reading these off a page would visibly contradict the product — the whole point is
+*own words*. A borrower who genuinely understood **would** recall these five
+things. That is not acting, that is the premise.
 
 ---
 
-## 1:00 – 1:35 · Teach-back — the heart of it
+## Time blocks
 
-**On screen:** Record button on the teach-back screen. Record a few seconds, stop.
-Then type a **wrong** answer first:
+### 0:00 – 0:12 — The problem
+*(A, voice only. Screen: a dense Hindi KFS page, or any loan form.)*
 
-```
-byaaj 12 percent hai, 50 hazaar ka loan
-```
+> "A borrower who cannot read agrees to a loan. The file records a thumbprint. It
+> records a signature. It does not record that anyone understood the interest
+> rate. RBI now requires an acknowledgement that the terms were understood — so
+> what evidence do you actually have?"
 
-Press **Check understanding**.
+---
 
-> "Watch what it does with a wrong rate."
+### 0:12 – 0:32 — What SAAKSHI is
+*(Screen: landing page. Scroll slowly through the hero, then the process section —
+sticky heading with four stage cards.)*
 
-Point at the result table, reading the statuses:
+Let the pendulum settle for a second; it is interactive and judges notice.
+
+> "SAAKSHI is a consent recorder. The borrower hears the terms in Hindi, says yes,
+> then explains them back. A fixed rule set checks what they said. If anything is
+> missing or wrong, it stops at a human witness. Then the whole thing is sealed
+> and signed."
+
+---
+
+### 0:32 – 0:50 — Setting up a case
+*(A types, B sits beside. Camera on screen.)*
+
+Fill name, village, operator name, witness name. Toggle the red **MOCK** badge.
+
+> "Identity here is a labelled mock — no Aadhaar number is ever collected."
+
+Change the instalment: type `50000`, `24`, `24`, point at **₹2,644**.
+
+> "The instalment is computed, not typed. That number is checked against a known
+> answer in the test suite, so it cannot drift."
+
+---
+
+### 0:50 – 1:05 — Read aloud in Hindi
+*(A presses **Play all**.)*
+
+Let the voice finish the rate sentence before talking over it.
+
+> "Terms are spoken in Hindi. The interest rate is read first, on purpose — it is
+> the fact borrowers most often get wrong."
+
+---
+
+### 1:05 – 1:45 — The failure path. **The most important 40 seconds.**
+
+*(B speaks. A records. Camera stays on the screen, not on faces.)*
+
+A clicks **Record**, lets B speak, then **Stop and keep**. The transcript fills
+itself in.
+
+> "The recording is transcribed automatically. Nothing is typed by hand."
+
+**B says the wrong thing on purpose:**
+
+> "ब्याज बारह प्रतिशत है, पचास हज़ार का लोन।"
+
+A clicks **Check understanding** and points at each row.
 
 > "Rate: contradicted — it heard twelve where twenty-four was agreed, and it kept
-> the exact span. Amount: present. Instalment, tenure, collateral: missing."
+> the exact words as evidence. Amount: present. The instalment, the tenure and the
+> collateral are missing."
 
-Press **Next** → it lands on the **witness gate**, not on a success screen.
-
-> "A failed answer cannot pass. It goes to a human witness."
-
-Fail it twice more. Point at the disabled re-explain button:
-
-> "Three attempts maximum. Now only override or stop."
-
-Press **Stop**. The outcome banner reads **NOT CONFIRMED**.
+- **Next.**
+- Land on **witness gate**. Let it sit for a full two seconds.
+  > "A failed answer cannot pass. It goes to a human witness, and the witness
+  > cannot be the operator — in deployment that is a third person; here it is our
+  > camera operator."
+- Click **Re-explain** twice, failing each time. Point at the now-disabled button.
+  > "Three attempts maximum. After that, only override or stop."
+- Click **Stop.** Let the **NOT CONFIRMED** banner land.
 
 > "It seals as a failure. There is no path from here to 'understood'."
 
 ---
 
-## 1:35 – 2:00 · The happy path, quickly
+### 1:45 – 2:12 — The happy path
+*(B speaks again. New case, same setup, faster.)*
 
-**On screen:** Start a fresh case. At teach-back, paste the full correct answer:
-
-```
-ब्याज चौबीस प्रतिशत है, पचास हज़ार का लोन, हर महीने छब्बीस सौ चौवालीस की किस्त, चौबीस महीने, ज़मीन गिरवी नहीं
-```
+At teach-back, B recalls the five facts **in their own words**.
 
 > "Every fact present."
 
-Tick the three witness attestations, then seal. Point at the chain root.
+Tick the three witness attestations, then **Seal**. Point at the chain root.
 
-> "That root is the SHA-256 chain over the artifact bytes, signed with Ed25519."
-
----
-
-## 2:00 – 2:35 · The proof — different browser
-
-**On screen:** Switch to a **different browser** (this matters). Open `/verify/`.
-Drop the zip in. **VERIFIED** appears.
-
-> "No network, no key, no trusting the lender."
-
-Press **Run tamper demo**. `HASH MISMATCH` appears, naming the file.
-
-> "One bit flipped in memory. It names the file and both hashes. My real file was
-> never touched."
-
-**This is the moment to slow down.** It is the only part of the demo a judge cannot
-get from a slide.
+> "That root is a SHA-256 hash chain over the exact recorded bytes, signed with
+> this device's Ed25519 key."
 
 ---
 
-## 2:35 – 2:55 · Why it is defensible
+### 2:12 – 2:40 — Proof, in a different browser
+*(Switch windows to a second browser. Say so out loud — it matters.)*
 
-**On screen:** The certificate. Scroll Part A, then Part B, then the red banner on
-a NOT_CONFIRMED case.
+Open `/verify/`, drag the zip in.
+
+> "No network, no key, and no trusting the lender who produced it."
+
+**VERIFIED** appears. Then press **Run tamper demo**.
+
+> "One bit flipped, in memory. It names the file and both hashes. My actual file
+> was never touched."
+
+Slow down here. This is the only part a judge cannot get from a slide.
+
+---
+
+### 2:40 – 2:55 — The certificate
+*(Screen: certificate.html, scrolled slowly.)*
 
 > "Part A is filled from the capsule. Part B is blank, for an expert. The wording
-> says 'aligned with' Section 63(4) — never court-ready. A web app cannot attest
-> device integrity and the certificate says so on its face."
+> says *aligned with* Section 63(4) — never court-ready. A web app cannot attest
+> device integrity, and the certificate says so on its face."
+
+If you have a NOT_CONFIRMED certificate, show its red banner here instead.
 
 ---
 
-## 2:55 – 3:00 · Close
+### 2:55 – 3:00 — Close
+*(Screen: `npm test` running, 147 passing.)*
 
-**On screen:** The test output — 132 passing.
-
-> "Everything here is pinned to known-answer tests: the hash chain root, an RFC 8032
-> signature vector, and 64 cases on the Hindi number parser. Consent capture that
-> produces evidence a stranger can verify."
+> "Everything is pinned to known answers — the hash chain root, an RFC 8032
+> signature vector, and sixty-four cases on the Hindi number parser. Consent
+> capture that produces evidence a stranger can verify."
 
 ---
 
-## Recording checklist
+## Shot discipline
 
-- [ ] Browser zoom at 100%, window 1280 wide, no bookmarks bar
-- [ ] Hindi text legible at 1080p — check one frame before recording the lot
-- [ ] Microphone muted on the machine so TTS is the only audio
-- [ ] Run `npm test` on camera for the close, not a screenshot of an old run
-- [ ] Say "MOCK" out loud when the Aadhaar step appears
-- [ ] Do not cut between sealing and verifying — one continuous take proves the
-      capsule came from that run
+- **Never cut between sealing and verifying.** A stitched demo looks like a fake
+  demo. If a take breaks, restart from the top.
+- Camera on the **screen**, B's voice off-frame for the Hindi parts. One quick shot
+  of B's face around 0:40 is enough warmth for the whole video.
+- After B speaks there is a **2–4 second wait** while transcription runs. Narrate
+  over "Transcribing…" so it does not look stuck.
 
-## Two things not to say
+## Two phrases that must not appear
 
-Do not say "court-ready" or "legally valid". Do not say the rubric "proves"
-understanding — it proves the answer contained the facts. The deck says the same
-thing; the video must not contradict it.
+Not in the voiceover, not on a slide, not in a caption:
+
+- **"court-ready"**
+- **"legally valid"**
+
+Also do not say the rubric "proves" understanding. It proves the answer contained
+the facts. The certificate says exactly this, and the video must not contradict it.
+
+## If something breaks mid-take
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| Transcript box stays empty | mic blocked, or container down | re-grant permission, `docker compose up -d`, check `/healthz` |
+| "Could not transcribe (…) " | key missing or speech service refused | check `.env`, rebuild |
+| Nothing on :3000 | container exited | `docker compose up -d` |
+| Hindi shows as empty boxes | fonts missing from build | `npm run build` — fonts are self-hosted |
+| Verify says HASH MISMATCH on an untouched file | wrong zip dropped | use the file just downloaded |
