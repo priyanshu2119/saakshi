@@ -47,7 +47,7 @@ Thumbs.db
 # TypeScript incremental build info
 *.tsbuildinfo
 
-# Internal AI coding workflow files; keep local, out of the public repo
+# Local-only tooling files
 PROMPTS/
 REVIEW_PROMPTS.md
 README_START_HERE.md

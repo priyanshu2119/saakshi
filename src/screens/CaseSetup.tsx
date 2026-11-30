@@ -15,7 +15,7 @@ const ID_TYPES = ['आधार / Aadhaar', 'वोटर ID / Voter ID', 'ड�
 type ErrorMap = Partial<Record<'subject' | 'operator' | 'witness' | 'last4' | 'identity', string>>;
 
 export function CaseSetup({ onStart, onCancel }: Props) {
-  // OS dictation) must be able to fill every one of these.
+  // Operator identity fields use plain inputs so OS dictation can fill them.
   const [subjectName, setSubjectName] = useState('');
   const [place, setPlace] = useState('');
   const [operatorName, setOperatorName] = useState('');

@@ -13,8 +13,6 @@
 
 ## Reported by secondary sources only (find the primary before quoting)
 - RBI Deputy Governor's "pseudo consent / mindful consent" remarks (13 Nov 2026): https://www.legacyias.com/current-affairs-18-november-2026/ and https://ncaacademy.com/microfinance-sector-india/
-- "Evaluating AGENTS.md" (Gloaguen et al., 2026): context files tended to reduce task success and raise cost by over 20%; useful mainly for non-standard practices. https://arxiv.org/abs/2602.11988
-- "On the Impact of AGENTS.md Files on the Efficiency of AI Coding Agents" (Lulla et al., 2026): efficiency gains reported (arXiv 2601.20404). Two-agent ablation showing mixed evidence: https://arxiv.org/pdf/2607.27250
 
 ## Standards and classics (from background knowledge; not re-fetched in this session, verify titles before citing)
 RFC 8032 (Ed25519); RFC 8785 (JSON Canonicalization Scheme); RFC 3161 (time-stamp protocol); RFC 6962 (Certificate Transparency, Merkle logs); FIPS 180-4 (SHA-256); Haber and Stornetta, "How to time-stamp a digital document", Journal of Cryptology, 1991; Schneier and Kelsey, "Secure audit logs to support computer forensics", ACM TISSEC, 1999; Medhi, Sagar and Toyama (Microsoft Research) on text-free user interfaces for non-literate users.

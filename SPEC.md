@@ -9,6 +9,7 @@ Non-goals: real Aadhaar/UIDAI authentication, real biometrics, OCR of real docum
 Honest positioning: the moat is not the code. It is (1) capture-time proof, (2) the comprehension check (teach-back), (3) an accountable human witness, (4) lawyer-reviewed explanation scripts and an expert network (future).
 
 ## 1. People and roles
+- Operator: field agent / NGO / clinic staff. Runs the app. Types or dictates in Hindi/Hinglish. OS-level voice keyboards must work in every operator text field.
 - Subject: the person consenting. Only listens and speaks. Never reads or types.
 - Witness: a second, independent person (not the operator) who acknowledges failures and attests.
 - Verifier: anyone with the capsule zip or link (court clerk, auditor, regulator, expert) using the static verify page.
@@ -90,6 +91,7 @@ Show the active modes on the operator screen as chips: "Voice: Sarvam / Browser 
 Privacy: if ASR mode is sarvam, the PRECONSENT notice must disclose cloud processing.
 
 ## 7. Operator inputs and voice keyboards [P0]
+Plain `<input>`/`<textarea>`, `lang="hi"` where Hindi, no custom keydown handlers, no debounce that eats text, `autocomplete="off"`, `inputmode` text. Test: OS-level dictation can fill every operator field. Keep the operator UI single-column, large targets (min 48 px).
 
 ## 8. Rubric engine [P0] (pure TypeScript library, no UI, no network)
 Location: `src/lib/rubric/`. Deterministic, inspectable, unit-tested. No LLM decides understanding.

@@ -23,6 +23,7 @@ Opportunities
 - Audio-video consent mandates in clinical trials; insurance mis-selling complaints.
 - Nexus and Together Fund interest in compliance infrastructure and B2B SaaS.
 - Round 3: hardware kiosk differentiation.
+- Operator-side dictation supports Hindi and Hinglish input.
 Threats
 - Incumbents add audio consent.
 - Lenders use it as a rubber stamp ("teach-back washing") causing backlash.
@@ -48,6 +49,7 @@ Improvements made because of this analysis
 6. Plain SHA-256 per artifact (expert can check with sha256sum) plus a hash chain, RFC 8785 canonical JSON, Ed25519 signature, independent static verifier.
 7. Certificate follows the BSA Schedule; Part B left for an expert; wording says "aligned".
 8. Zero-key start, cached TTS, browser fallbacks, witness-checklist mode when ASR is unavailable.
+9. Operator fields work with OS-level voice keyboards; subject needs no reading.
 10. Recording notice in Hindi first; refusal stops the flow; cloud-ASR disclosure.
 Strengths: as above.
 Exceptions (edge cases) and handling
