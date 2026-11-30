@@ -12,6 +12,13 @@ import { speak, stopSpeaking, type TtsMode } from '../lib/speech/tts';
 import { transcribe } from '../lib/speech/asr';
 import { blobToBytes, extensionFor, type Recording } from '../lib/capture/recorder';
 import { AudioCapture } from '../components/AudioCapture';
+import {
+  ArrowLeftIcon,
+  DownloadIcon,
+  FingerprintMark,
+  StopSquareIcon,
+  VolumeIcon,
+} from '../components/Icons';
 
 interface Props {
   ctx: ConsentContext;
@@ -317,16 +324,18 @@ export function StateScreen({ ctx, info, dispatch, onBackToStart }: Props) {
           <button
             type="button"
             className="btn-ghost"
-            disabled={speaking}
+            disabled={!speaking}
             onClick={() => {
               stopSpeaking();
               setSpeaking(false);
             }}
           >
-            {speaking ? 'Stop' : '■'}
+            <StopSquareIcon size={16} />
+            <span>Stop</span>
           </button>
           <button type="button" className="btn-ghost" disabled={speaking} onClick={playFacts}>
-            {speaking ? 'Speaking…' : '🔊 Play all'}
+            <VolumeIcon size={16} />
+            <span>{speaking ? 'Speaking…' : 'Play all'}</span>
           </button>
           <button className="btn-primary btn-compact" onClick={() => dispatch({ type: 'COMPLETE_READ_ALOUD' })}>
             {t('next')}
@@ -434,10 +443,21 @@ export function StateScreen({ ctx, info, dispatch, onBackToStart }: Props) {
               {results.map((result) => {
                 const label =
                   info?.facts.find((f) => f.id === result.fact_id)?.label_hi ?? result.fact_id;
+                const dotClass =
+                  result.status === 'PRESENT'
+                    ? 'dot-ok'
+                    : result.status === 'CONTRADICTED'
+                      ? 'dot-bad'
+                      : result.status === 'MISSING'
+                        ? 'dot-warn'
+                        : '';
                 return (
                   <li key={result.fact_id} className={`result-row result-${result.status.toLowerCase()}`}>
                     <span className="result-fact">{label}</span>
-                    <span className="result-status">{statusLabel(result.status)}</span>
+                    <span className="result-status">
+                      <span className={`status-dot ${dotClass}`} aria-hidden="true" />
+                      {statusLabel(result.status)}
+                    </span>
                     <span className="result-reason">{result.reason}</span>
                     {result.evidence && (
                       <span className="result-evidence" lang="hi">
@@ -538,11 +558,12 @@ export function StateScreen({ ctx, info, dispatch, onBackToStart }: Props) {
       body = (
         <>
           <p className="screen-hint">
-            Placeholder only — this is not biometric authentication and is labelled as such. Real
-            capture lands in M2.
+            Placeholder only — this is not biometric authentication and is labelled as such on the
+            certificate.
           </p>
           <div className="thumb-slot" aria-hidden="true">
-            ✋
+            <FingerprintMark size={40} />
+            <span className="thumb-slot-label">Non-biometric demo slot</span>
           </div>
         </>
       );
@@ -655,7 +676,8 @@ export function StateScreen({ ctx, info, dispatch, onBackToStart }: Props) {
                 URL.revokeObjectURL(url);
               }}
             >
-              Download certificate separately
+              <DownloadIcon size={16} />
+              <span>Download certificate separately</span>
             </button>
           )}
         </>
@@ -702,7 +724,8 @@ export function StateScreen({ ctx, info, dispatch, onBackToStart }: Props) {
       <div className="screen-body">{body}</div>
       <div className="actions">{actions}</div>
       <button type="button" className="link-back" onClick={onBackToStart}>
-        ← {t('back')}
+        <ArrowLeftIcon size={14} />
+        <span>{t('back')}</span>
       </button>
     </section>
   );
