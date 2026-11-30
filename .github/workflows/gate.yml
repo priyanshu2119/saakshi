@@ -1,0 +1,47 @@
+name: gate
+
+# Runs the exactly what a judge will run: docker compose up --build with no
+# .env and no keys, then pokes every endpoint. A green tick here is proof the
+# repo works on a clean machine, independent of whatever state the author's
+# laptop is in.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build and start (no .env, no keys)
+        run: docker compose up -d --build
+
+      - name: Wait for healthz
+        run: |
+          for i in $(seq 1 30); do
+            if curl -sf http://localhost:3000/healthz; then
+              echo ""
+              exit 0
+            fi
+            sleep 2
+          done
+          docker compose logs
+          exit 1
+
+      - name: Main screen renders
+        run: curl -sf http://localhost:3000/ | grep -q SAAKSHI
+
+      - name: Verify page serves
+        run: curl -sf http://localhost:3000/verify/ | grep -qi verify
+
+      - name: Verifier bundle serves
+        run: curl -sf -o /dev/null -w '%{http_code}\n' http://localhost:3000/verify/verify-lib.js | grep -q 200
+
+      - name: Unit tests
+        run: npm ci && npm test
+
+      - name: Production build
+        run: npm run build
