@@ -17,6 +17,9 @@ function upstreamFailure(res, err) {
   if (err instanceof SpeechError) {
     return res.status(502).json({ error: err.code, status: err.status, snippet: err.snippet });
   }
+  // Anything else is a local bug, not an upstream rejection. Log the cause so a
+  // 500 never ships unexamined.
+  console.error('tts/asr internal failure:', err);
   return res.status(500).json({ error: 'internal' });
 }
 

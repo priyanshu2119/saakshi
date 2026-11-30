@@ -1,6 +1,7 @@
 import express from 'express';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { createSpeechRouter } from './routes/speech.js';
 import { loadEnv } from './lib/load-env.js';
 
@@ -13,7 +14,33 @@ const __dirname = path.dirname(__filename);
 
 const app = express();
 const PORT = process.env.PORT || 3000;
-const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, '..', 'data');
+
+/**
+ * The container sets DATA_DIR=/app/data. The same .env that supplies the
+ * Sarvam key to `npm start` locally also carries that container-only path, and
+ * a host machine has no /app. Probe the configured location once at startup and
+ * fall back to the repo's own data dir rather than dying later with a 500.
+ */
+function resolveDataDir() {
+  const configured = process.env.DATA_DIR || path.join(__dirname, '..', 'data');
+  try {
+    mkdirSync(configured, { recursive: true });
+    const probe = path.join(configured, '.write-probe');
+    writeFileSync(probe, '');
+    rmSync(probe);
+    return configured;
+  } catch {
+    const fallback = path.join(__dirname, '..', 'data');
+    mkdirSync(fallback, { recursive: true });
+    console.warn(
+      `DATA_DIR ${configured} is not writable here; using ${fallback} instead. ` +
+        'This is normal when running npm start with a container-oriented .env.'
+    );
+    return fallback;
+  }
+}
+
+const DATA_DIR = resolveDataDir();
 
 // Version from package.json or default
 const APP_VERSION = '0.1.0';

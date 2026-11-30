@@ -85,6 +85,10 @@ export function StateScreen({ ctx, info, dispatch, onBackToStart }: Props) {
   const [transcribing, setTranscribing] = useState(false);
   const [asrNote, setAsrNote] = useState<string | null>(null);
 
+  // What actually produced the transcript. The certificate prints this, so it
+  // must describe what happened, not what the code hopes happened.
+  const [asrSource, setAsrSource] = useState<'sarvam' | 'sarvam-edited' | null>(null);
+
   /**
    * Send the recording for transcription and drop the result into the box.
    *
@@ -102,6 +106,7 @@ export function StateScreen({ ctx, info, dispatch, onBackToStart }: Props) {
       const result = await transcribe(audio);
       if (result.transcript.length > 0) {
         setTranscript(result.transcript);
+        setAsrSource('sarvam');
         setAsrNote('Transcribed automatically. Correct anything the machine misheard.');
       } else {
         setAsrNote(
@@ -236,7 +241,14 @@ export function StateScreen({ ctx, info, dispatch, onBackToStart }: Props) {
         keyId: built.manifest.signature.keyId,
         publicKey: built.manifest.signature.publicKey,
         createdAt: built.manifest.createdAt,
-        asrMode: 'typed / dictated (no cloud speech configured)',
+        asrMode:
+          asrSource === 'sarvam'
+            ? 'sarvam saaras:v4 (automatic)'
+            : asrSource === 'sarvam-edited'
+              ? 'sarvam saaras:v4, operator-corrected'
+              : transcript.trim()
+                ? 'typed or dictated (no cloud speech)'
+                : 'none',
         appVersion: '0.1.0',
         deviceLabel: /Mobi|Android/i.test(navigator.userAgent) ? 'Mobile' : 'Desktop',
       });
@@ -396,7 +408,12 @@ export function StateScreen({ ctx, info, dispatch, onBackToStart }: Props) {
               rows={4}
               autoComplete="off"
               value={transcript}
-              onChange={(e) => setTranscript(e.target.value)}
+              onChange={(e) => {
+                setTranscript(e.target.value);
+                // Any mark that differs from what the machine heard means the
+                // certificate must not claim a clean automatic transcript.
+                if (asrSource === 'sarvam') setAsrSource('sarvam-edited');
+              }}
               placeholder="जैसे: ब्याज चौबीस प्रतिशत है, पचास हज़ार का लोन…"
             />
           </label>

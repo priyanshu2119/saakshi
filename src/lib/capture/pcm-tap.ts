@@ -14,19 +14,8 @@
 
 import { encodeWavPcm16, TARGET_SAMPLE_RATE } from './wav';
 
-const WORKLET_SOURCE = `
-class PcmTap extends AudioWorkletProcessor {
-  process(inputs) {
-    const channel = inputs[0] && inputs[0][0];
-    if (channel && channel.length) {
-      // Copy: the render quantum buffer is reused by the engine.
-      this.port.postMessage(new Float32Array(channel));
-    }
-    return true;
-  }
-}
-registerProcessor('pcm-tap', PcmTap);
-`;
+/** Static worklet path. Served from the app origin so CSP script-src 'self' applies. */
+const WORKLET_URL = '/pcm-tap-worklet.js';
 
 export class PcmTap {
   private context: AudioContext | null = null;
@@ -91,11 +80,10 @@ export class PcmTap {
   ): Promise<AudioWorkletNode | ScriptProcessorNode | null> {
     if (context.audioWorklet) {
       try {
-        const url = URL.createObjectURL(
-          new Blob([WORKLET_SOURCE], { type: 'application/javascript' })
-        );
-        await context.audioWorklet.addModule(url);
-        URL.revokeObjectURL(url);
+        // Static file, not a blob URL: production CSP is script-src 'self' and a
+        // blob: worklet would be blocked there while passing in dev, which is
+        // exactly the kind of bug that survives until the demo.
+        await context.audioWorklet.addModule(WORKLET_URL);
 
         const worklet = new AudioWorkletNode(context, 'pcm-tap');
         worklet.port.onmessage = (event: MessageEvent<Float32Array>) => {
