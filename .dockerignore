@@ -10,6 +10,7 @@ dist-ssr
 *.local
 
 # Editor directories and files
+.*
 .vscode/*
 !.vscode/extensions.json
 .idea
@@ -42,15 +43,6 @@ data/tts-cache
 # Documentation
 *.md
 !README.md
-PROMPTS
-SPEC.md
-TEST_VECTORS.md
-ANALYSIS.md
-DECK_AND_VIDEO.md
-REFERENCES.md
-REVIEW_PROMPTS.md
-README_START_HERE.md
-PROMPTS/
 
 # Tests
 tests
@@ -62,4 +54,5 @@ coverage
 
 # Scripts
 scripts
-
+# TypeScript incremental build info
+*.tsbuildinfo

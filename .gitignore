@@ -41,13 +41,8 @@ coverage/
 data/capsules/
 data/tts-cache/
 
-# OS
-Thumbs.db
-
 # TypeScript incremental build info
 *.tsbuildinfo
 
-# Local-only tooling files
-PROMPTS/
-REVIEW_PROMPTS.md
-README_START_HERE.md
+# OS
+Thumbs.db
