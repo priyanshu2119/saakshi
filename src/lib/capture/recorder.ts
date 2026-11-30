@@ -9,10 +9,18 @@
  * page served over plain HTTP, still gets a working consent flow in typed mode.
  */
 
+import { PcmTap } from './pcm-tap';
+
 export interface Recording {
+  /** The evidence artifact: exactly the bytes MediaRecorder produced. */
   blob: Blob;
   mimeType: string;
   durationMs: number;
+  /**
+   * A 16 kHz mono WAV for the speech service, captured as raw samples rather
+   * than converted. Absent when the browser would not give us an audio graph.
+   */
+  wavBlob?: Blob;
 }
 
 export type CaptureProblem =
@@ -78,6 +86,7 @@ export class ClipRecorder {
   private chunks: Blob[] = [];
   private startedAt = 0;
   private mimeType = '';
+  private tap: PcmTap | null = null;
 
   get isRecording(): boolean {
     return this.recorder?.state === 'recording';
@@ -117,6 +126,13 @@ export class ClipRecorder {
     // A one second slice keeps memory flat on a long recording without touching
     // the bytes themselves.
     this.recorder.start(1000);
+
+    // Tap raw samples in parallel. Recording alone cannot produce anything the
+    // speech service will accept, so this is what makes transcription possible.
+    const tap = new PcmTap();
+    if (await tap.start(stream)) {
+      this.tap = tap;
+    }
   }
 
   async stop(): Promise<Recording> {
@@ -133,9 +149,13 @@ export class ClipRecorder {
 
     const durationMs = Date.now() - this.startedAt;
     const blob = new Blob(this.chunks, { type: this.mimeType });
+
+    // Finish the tap before releasing the stream, then free the device.
+    const wavBlob = (await this.tap?.finish()) ?? undefined;
+    this.tap = null;
     this.release();
 
-    return { blob, mimeType: this.mimeType, durationMs };
+    return { blob, mimeType: this.mimeType, durationMs, wavBlob };
   }
 
   /** Abandon the recording and free the device. */
@@ -146,6 +166,8 @@ export class ClipRecorder {
       /* already stopped */
     }
     this.chunks = [];
+    this.tap?.cancel();
+    this.tap = null;
     this.release();
   }
 

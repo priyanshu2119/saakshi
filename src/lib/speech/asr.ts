@@ -19,14 +19,24 @@ export interface AsrResult {
   reason?: string;
 }
 
-export async function transcribe(recording: Blob, lang = 'hi-IN'): Promise<AsrResult> {
-  let payload = recording;
+/**
+ * Upload audio for transcription.
+ *
+ * The preferred input is the 16 kHz mono WAV produced by the PCM tap, because
+ * Sarvam accepts only mpeg and wav, and Chrome cannot decode the WebM that
+ * MediaRecorder produces. Anything else is attempted anyway so the failure mode
+ * is an honest error message rather than silence.
+ */
+export async function transcribe(audio: Blob, lang = 'hi-IN'): Promise<AsrResult> {
+  let payload = audio;
 
-  try {
-    payload = await toWav16kMono(recording);
-  } catch {
-    // Decoding can fail on an unusual container. Try the original bytes rather
-    // than giving up; the worst case is the service rejects them and we report it.
+  if (!audio.type.includes('wav')) {
+    try {
+      payload = await toWav16kMono(audio);
+    } catch {
+      // Keep the original bytes; the service will reject them with a clear
+      // message rather than us failing silently.
+    }
   }
 
   try {
@@ -45,12 +55,12 @@ export async function transcribe(recording: Blob, lang = 'hi-IN'): Promise<AsrRe
     }
 
     if (!response.ok) {
-      const detail = (await response.json().catch(() => ({}))) as { error?: string };
-      return {
-        transcript: '',
-        source: 'unavailable',
-        reason: detail.error ?? `the speech service returned ${response.status}`,
+      const detail = (await response.json().catch(() => ({}))) as {
+        error?: string;
+        snippet?: string;
       };
+      const message = detail.snippet ?? detail.error ?? `the speech service returned ${response.status}`;
+      return { transcript: '', source: 'unavailable', reason: message.slice(0, 160) };
     }
 
     const body = (await response.json()) as { transcript?: string };

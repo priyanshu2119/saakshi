@@ -89,7 +89,10 @@ export function StateScreen({ ctx, info, dispatch, onBackToStart }: Props) {
     setTranscribing(true);
     setAsrNote(null);
     try {
-      const result = await transcribe(recording.blob);
+      // Prefer the tapped WAV: it never passed through a container, and the
+      // speech service accepts only wav or mpeg.
+      const audio = recording.wavBlob ?? recording.blob;
+      const result = await transcribe(audio);
       if (result.transcript.length > 0) {
         setTranscript(result.transcript);
         setAsrNote('Transcribed automatically. Correct anything the machine misheard.');
