@@ -5,12 +5,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="SAAKSHI — Voice-first consent capsule for informed consent in Hindi" />
     <title>SAAKSHI — साक्षी</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Anton&family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&family=Noto+Sans+Devanagari:wght@400;500;600&display=swap"
-      rel="stylesheet"
-    />
+    <!--
+      Fonts are self-hosted through @fontsource and imported in src/main.tsx.
+      No CDN request is made: the app has to work with no network, and the
+      Content-Security-Policy deliberately blocks third-party stylesheets.
+      Noto Sans Devanagari is bundled rather than assumed, because a machine
+      without a Devanagari font renders Hindi as empty boxes.
+    -->
     <style>
       /* Critical CSS for fast first paint */
       body {

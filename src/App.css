@@ -1905,3 +1905,10 @@ body {
     padding: 44px 40px;
   }
 }
+
+/* Placeholder shown while the lazily loaded hero chunk arrives. It reserves the
+   same block of space so nothing below it jumps when the canvas mounts. */
+.pd-hero-placeholder {
+  min-height: 62vh;
+  background: linear-gradient(160deg, #0f1f2e 0%, #17394f 100%);
+}

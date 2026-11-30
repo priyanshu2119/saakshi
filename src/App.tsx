@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, lazy, Suspense } from 'react';
 import hi from './i18n/hi.json';
 import en from './i18n/en.json';
 import { t } from './i18n';
@@ -12,8 +12,16 @@ import type { CaseInfo } from './state/case';
 import { CaseSetup } from './screens/CaseSetup';
 import { StateScreen } from './screens/StateScreen';
 import { StepIndicator } from './components/StepIndicator';
-import { PendulumHero } from './components/PendulumHero';
 import { LandingSections } from './components/LandingSections';
+
+/**
+ * The hero pulls in three.js, which is larger than the rest of the app combined.
+ * Loading it lazily keeps that cost away from the consent flow and the verifier,
+ * which are the parts that must stay usable on a weak field connection.
+ */
+const PendulumHero = lazy(() =>
+  import('./components/PendulumHero').then((module) => ({ default: module.PendulumHero }))
+);
 import {
   AlertTriangleIcon,
   SaakshiMark,
@@ -88,7 +96,9 @@ function App() {
 
       {view === 'HOME' && (
         <>
-          <PendulumHero onStartConsent={() => setView('SETUP')} />
+          <Suspense fallback={<div className="pd-hero-placeholder" aria-hidden="true" />}>
+            <PendulumHero onStartConsent={() => setView('SETUP')} />
+          </Suspense>
           <LandingSections onStartConsent={() => setView('SETUP')} />
         </>
       )}
