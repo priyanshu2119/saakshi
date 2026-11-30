@@ -1,6 +1,6 @@
 # SAAKSHI — deck
 
-Text deck for submission. Ten slides. Every number here is from the built
+Text deck for submission. Eleven slides. Every number here is from the built
 product, not a target.
 
 ---
