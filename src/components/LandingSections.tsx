@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import {
   ArrowRightIcon,
   CheckIcon,
@@ -94,7 +94,6 @@ const BOUNDARIES = [
 
 export function LandingSections({ onStartConsent }: Props) {
   const rootRef = useRef<HTMLDivElement>(null);
-  const [activeStep, setActiveStep] = useState(0);
 
   /* Scroll-triggered reveal for editorial sections */
   useEffect(() => {
@@ -121,8 +120,6 @@ export function LandingSections({ onStartConsent }: Props) {
     targets.forEach((el) => observer.observe(el));
     return () => observer.disconnect();
   }, []);
-
-  const currentStage = PROCESS_STEPS[activeStep] ?? PROCESS_STEPS[0]!;
 
   return (
     <div ref={rootRef} className="landing-sections">
@@ -172,64 +169,44 @@ export function LandingSections({ onStartConsent }: Props) {
         </div>
       </section>
 
-      {/* ── 02. CONSENT PROCESS (interactive 4-stage showcase) ────────── */}
+      {/* ── 02. CONSENT PROCESS (sticky left head + scrolling stage cards) ── */}
       <section
         id="process"
         className="landing-section ed-reveal"
         data-reveal
         aria-labelledby="heading-process"
       >
-        <div className="ed-section-head">
-          <span className="ed-index">02 / CONSENT PROCESS</span>
-          <h2 id="heading-process" className="ed-title">
-            FOUR STAGES FROM SPOKEN TERMS TO SEALED PROOF.
-          </h2>
-          <p className="ed-lead">
-            Backed by a 15-state consent machine where illegal transitions are unreachable and
-            every recording stays on the device until sealed.
-          </p>
-        </div>
-
-        <div className="ed-process-shell">
-          <div className="ed-process-tabs" role="tablist" aria-label="Consent stages">
-            {PROCESS_STEPS.map((item, idx) => {
-              const isActive = idx === activeStep;
-              return (
-                <button
-                  key={item.step}
-                  type="button"
-                  role="tab"
-                  aria-selected={isActive}
-                  className={isActive ? 'ed-process-tab is-active' : 'ed-process-tab'}
-                  onClick={() => setActiveStep(idx)}
-                >
-                  <span className="ed-tab-num">{item.step}</span>
-                  <span className="ed-tab-title">{item.title}</span>
-                  <span className="ed-tab-hi" lang="hi">
-                    {item.titleHi}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="ed-process-stage" role="tabpanel">
-            <div className="ed-stage-meta">
-              <span className="ed-stage-step">STAGE {currentStage.step} / 04</span>
-              <span className="ed-stage-badge">{currentStage.badge}</span>
-            </div>
-            <h3 className="ed-stage-title">{currentStage.title}</h3>
-            <p className="ed-stage-hi" lang="hi">
-              {currentStage.titleHi}
+        <div className="ed-sticky-split">
+          <div className="ed-sticky-head">
+            <span className="ed-index">02 / CONSENT PROCESS</span>
+            <h2 id="heading-process" className="ed-title">
+              FOUR STAGES FROM SPOKEN TERMS TO SEALED PROOF.
+            </h2>
+            <p className="ed-lead">
+              Backed by a 15-state consent machine where illegal transitions are unreachable and
+              every recording stays on the device until sealed.
             </p>
-            <p className="ed-stage-detail">{currentStage.detail}</p>
-            <div className="ed-stage-bar" aria-hidden="true">
-              <div
-                className="ed-stage-fill"
-                style={{ width: `${((activeStep + 1) / PROCESS_STEPS.length) * 100}%` }}
-              />
-            </div>
           </div>
+
+          <ol className="ed-stack-cards">
+            {PROCESS_STEPS.map((item) => (
+              <li key={item.step} className="ed-stack-card">
+                <span className="ed-stack-num" aria-hidden="true">
+                  {item.step}
+                </span>
+                <div className="ed-stack-body">
+                  <div className="ed-stack-top">
+                    <h3 className="ed-stack-title">{item.title}</h3>
+                    <span className="ed-stage-badge">{item.badge}</span>
+                  </div>
+                  <p className="ed-stack-hi" lang="hi">
+                    {item.titleHi}
+                  </p>
+                  <p className="ed-stack-detail">{item.detail}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
         </div>
       </section>
 
