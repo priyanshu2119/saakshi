@@ -1,0 +1,219 @@
+/* ─────────────────────────────────────────────────────────────────────────────
+   PENDULUM HERO — two-sided diagonal sheet wipe along the cord
+
+   Stack (back → front):
+     1. .pd-layer-question — dark ink text, clipped to RIGHT of cord
+     2. .pd-layer-answer   — terracotta accent text, clipped to LEFT of cord
+     3. .pd-canvas         — transparent THREE.js canvas; cord + glossy tile
+     4. .pd-foot / .pd-eyebrow-row — UI chrome
+───────────────────────────────────────────────────────────────────────────── */
+
+/* ── root (full-viewport edge-to-edge) ────────────────────────────────── */
+.pd-hero {
+  position: relative;
+  width: 100%;
+  min-height: 100svh;
+  overflow: hidden;
+  background: var(--pd-bg, #f7f4ee);
+  display: flex;
+  flex-direction: column;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ── wipe text stack ────────────────────────────────────────────────────── */
+.pd-wipe-wrap {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* both layers share identical box, alignment, and font sizing */
+.pd-layer {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  /* shift slightly up so the tile hangs cleanly below the text */
+  padding: 0 clamp(16px, 4vw, 56px) clamp(48px, 8vh, 96px);
+  will-change: clip-path;
+}
+
+/* right of cord: question in dark ink */
+.pd-layer-question .pd-hl {
+  color: var(--pd-ink, #1f1b16);
+}
+
+/* left of cord: answer in terracotta accent */
+.pd-layer-answer .pd-hl {
+  color: var(--pd-bg2, #b4432c);
+}
+
+/* giant display headline — constrained to middle ~66% so cord sweeps past both edges */
+.pd-hl {
+  font-family: var(--pd-font-display, 'Anton', 'Instrument Sans', system-ui, sans-serif);
+  font-size: clamp(2.8rem, 7.6vw, 7.2rem);
+  font-weight: 400;
+  line-height: 0.96;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+  margin: 0;
+  max-width: min(66vw, 760px);
+  width: 100%;
+  text-wrap: balance;
+}
+
+/* ── THREE.js canvas — transparent, cord + tile in front of text ────────── */
+.pd-canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  touch-action: none;
+  cursor: grab;
+}
+.pd-canvas canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+}
+.pd-canvas:active {
+  cursor: grabbing;
+}
+
+/* ── eyebrow ────────────────────────────────────────────────────────────── */
+.pd-eyebrow-row {
+  position: absolute;
+  top: clamp(76px, 10vw, 110px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 3;
+  pointer-events: none;
+  white-space: nowrap;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--pd-ink, #1f1b16) 42%, transparent);
+}
+
+/* ── foot strip ─────────────────────────────────────────────────────────── */
+.pd-foot {
+  position: relative;
+  z-index: 4;
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: clamp(24px, 4vw, 44px) clamp(24px, 5vw, 72px);
+  flex-wrap: wrap;
+}
+
+.pd-foot-actions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.pd-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 28px;
+  border-radius: 999px;
+  background: var(--pd-bg2, #b4432c);
+  color: var(--pd-paper, #fdfbf7);
+  font-size: 15px;
+  font-weight: 600;
+  border: none;
+  cursor: pointer;
+  transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.25s;
+  box-shadow: 0 4px 18px -4px rgba(180, 67, 44, 0.45);
+  white-space: nowrap;
+  text-decoration: none;
+}
+.pd-cta:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 10px 28px -6px rgba(180, 67, 44, 0.5);
+}
+.pd-cta:active {
+  transform: translateY(0);
+}
+
+.pd-cta-hi {
+  font-family: var(--font-hi, 'Noto Sans Devanagari', sans-serif);
+  font-size: 0.88em;
+  display: block;
+  line-height: 1.1;
+}
+.pd-cta-en {
+  font-size: 0.82em;
+  display: block;
+  line-height: 1.1;
+  opacity: 0.88;
+}
+
+.pd-verify {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 14px 24px;
+  border-radius: 999px;
+  border: 1.5px solid color-mix(in srgb, var(--pd-ink, #1f1b16) 25%, transparent);
+  color: var(--pd-ink, #1f1b16);
+  font-size: 14px;
+  font-weight: 600;
+  background: transparent;
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s;
+  white-space: nowrap;
+  text-decoration: none;
+}
+.pd-verify:hover {
+  border-color: var(--pd-ink, #1f1b16);
+  background: color-mix(in srgb, var(--pd-ink, #1f1b16) 5%, transparent);
+}
+
+.pd-tagline {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--pd-ink, #1f1b16) 50%, transparent);
+}
+
+/* ── reduced motion ──────────────────────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .pd-cta,
+  .pd-verify {
+    transition: none;
+  }
+}
+
+/* ── responsive ──────────────────────────────────────────────────────────── */
+@media (max-width: 640px) {
+  .pd-hl {
+    font-size: clamp(2.8rem, 12.5vw, 4.8rem);
+  }
+  .pd-foot {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

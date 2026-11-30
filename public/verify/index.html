@@ -6,121 +6,318 @@
     <title>SAAKSHI — Verify Capsule</title>
     <style>
       :root {
-        --ink: #2c3e50;
-        --muted: #7f8c8d;
-        --line: #dee2e6;
-        --primary: #1a5276;
-        --ok: #27ae60;
-        --bad: #e74c3c;
+        --bg-page: #f7f4ee;
+        --bg-card: #fdfbf7;
+        --bg-raised: #efe9df;
+        --ink: #1f1b16;
+        --ink-secondary: #5e554a;
+        --muted: #7b7266;
+        --line: rgba(31, 27, 22, 0.09);
+        --line-strong: rgba(31, 27, 22, 0.16);
+        --accent: #b4432c;
+        --accent-soft: rgba(180, 67, 44, 0.08);
+        --ok: #16a34a;
+        --ok-soft: rgba(22, 163, 74, 0.08);
+        --bad: #dc2626;
+        --bad-soft: rgba(220, 38, 38, 0.08);
+        --warn: #b45309;
+        --ease: cubic-bezier(0.22, 1, 0.36, 1);
       }
-      * { box-sizing: border-box; }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
       body {
-        font-family: system-ui, -apple-system, sans-serif;
-        max-width: 720px;
-        margin: 2rem auto;
-        padding: 0 1rem 3rem;
-        line-height: 1.6;
+        font-family: 'Instrument Sans', system-ui, -apple-system, sans-serif;
+        font-size: 15px;
+        line-height: 1.55;
         color: var(--ink);
-        background: #f8f9fa;
+        background: var(--bg-page);
+        min-height: 100vh;
+        -webkit-font-smoothing: antialiased;
       }
-      h1 { color: var(--primary); font-size: 1.5rem; margin-bottom: 0.25rem; }
-      .sub { color: var(--muted); font-size: 0.9rem; margin-top: 0; }
+
+      .wrap {
+        max-width: 760px;
+        margin: 0 auto;
+        padding: 24px 24px 48px;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        gap: 24px;
+      }
+
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        min-height: 48px;
+        padding-bottom: 16px;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 12px;
+        text-decoration: none;
+        color: var(--ink);
+      }
+
+      .brand-name {
+        font-size: 15px;
+        font-weight: 500;
+        letter-spacing: 0.02em;
+      }
+
+      .back-link {
+        font-size: 14px;
+        font-weight: 500;
+        color: var(--ink-secondary);
+        text-decoration: none;
+        padding: 8px 12px;
+        border-radius: 8px;
+        transition: background-color 150ms var(--ease), color 150ms var(--ease);
+      }
+
+      .back-link:hover {
+        background: var(--bg-raised);
+        color: var(--ink);
+      }
+
+      .page-head {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      h1 {
+        font-size: 28px;
+        font-weight: 500;
+        line-height: 1.15;
+        letter-spacing: -0.02em;
+        color: var(--ink);
+      }
+
+      .sub {
+        color: var(--ink-secondary);
+        font-size: 15px;
+        max-width: 580px;
+      }
+
       .card {
-        background: #fff;
+        background: var(--bg-card);
         border: 1px solid var(--line);
-        border-radius: 8px;
-        padding: 1.25rem;
-        margin-bottom: 1rem;
+        border-radius: 16px;
+        padding: 24px;
+        box-shadow: 0 1px 2px rgba(31, 27, 22, 0.05);
       }
+
       #drop-zone {
-        border: 2px dashed var(--line);
-        border-radius: 8px;
-        padding: 2rem 1rem;
+        border: 1px dashed var(--line-strong);
+        border-radius: 12px;
+        padding: 32px 20px;
         text-align: center;
+        background: var(--bg-raised);
         cursor: pointer;
-        transition: border-color 0.15s, background 0.15s;
+        transition: border-color 150ms var(--ease), background-color 150ms var(--ease);
       }
-      #drop-zone.dragging { border-color: var(--primary); background: #eef4f9; }
-      #drop-zone label { display: block; font-weight: 600; margin-bottom: 0.5rem; cursor: pointer; }
-      #capsule-file { margin-top: 0.5rem; }
+
+      #drop-zone.dragging {
+        border-color: var(--accent);
+        background: var(--accent-soft);
+      }
+
+      #drop-zone label {
+        display: block;
+        font-weight: 500;
+        font-size: 15px;
+        color: var(--ink);
+        margin-bottom: 12px;
+        cursor: pointer;
+      }
+
+      #capsule-file {
+        font-family: inherit;
+        font-size: 13px;
+        color: var(--ink-secondary);
+      }
+
       .pill {
-        display: inline-block;
-        font-weight: 700;
-        letter-spacing: 0.04em;
-        padding: 0.5rem 1rem;
-        border-radius: 999px;
-        font-size: 0.95rem;
-        margin-bottom: 0.75rem;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-family: 'IBM Plex Mono', ui-monospace, Menlo, monospace;
+        font-weight: 500;
+        font-size: 13px;
+        padding: 6px 12px;
+        border-radius: 6px;
+        margin-bottom: 16px;
       }
-      .pill-ok { background: #eafaf1; color: var(--ok); border: 1px solid var(--ok); }
-      .pill-bad { background: #fdecea; color: var(--bad); border: 1px solid var(--bad); }
-      .errors, .warnings { margin: 0.5rem 0 0; padding-left: 1.2rem; font-size: 0.88rem; }
-      .errors li { color: var(--bad); }
-      .warnings li { color: #b9770e; }
+
+      .pill::before {
+        content: '';
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: currentColor;
+      }
+
+      .pill-ok {
+        background: var(--ok-soft);
+        color: var(--ok);
+        border: 1px solid rgba(22, 163, 74, 0.25);
+      }
+
+      .pill-bad {
+        background: var(--bad-soft);
+        color: var(--bad);
+        border: 1px solid rgba(220, 38, 38, 0.25);
+      }
+
+      .errors,
+      .warnings {
+        margin: 0 0 16px;
+        padding-left: 20px;
+        font-size: 13px;
+      }
+
+      .errors li {
+        color: var(--bad);
+      }
+
+      .warnings li {
+        color: var(--warn);
+      }
+
+      #summary {
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 4px 16px;
+        background: var(--bg-card);
+      }
+
       .summary-row {
         display: flex;
         justify-content: space-between;
-        gap: 1rem;
-        border-bottom: 1px dashed var(--line);
-        padding: 0.35rem 0;
-        font-size: 0.85rem;
+        align-items: baseline;
+        gap: 16px;
+        border-bottom: 1px solid var(--line);
+        padding: 10px 0;
+        font-size: 14px;
       }
-      .summary-key { color: var(--muted); }
+
+      .summary-row:last-child {
+        border-bottom: none;
+      }
+
+      .summary-key {
+        color: var(--ink-secondary);
+      }
+
       .summary-val {
-        font-family: ui-monospace, Menlo, monospace;
-        font-size: 0.78rem;
+        font-family: 'IBM Plex Mono', ui-monospace, Menlo, monospace;
+        font-size: 13px;
+        font-variant-numeric: tabular-nums;
         text-align: right;
         word-break: break-all;
-        max-width: 60%;
+        max-width: 65%;
+        color: var(--ink);
       }
+
+      .note {
+        font-size: 13px;
+        color: var(--muted);
+        margin: 16px 0;
+      }
+
       button {
         font: inherit;
-        font-size: 0.9rem;
-        padding: 0.6rem 1rem;
-        border-radius: 6px;
-        border: 1px solid var(--bad);
+        font-size: 14px;
+        font-weight: 500;
+        min-height: 40px;
+        padding: 8px 16px;
+        border-radius: 8px;
+        border: 1px solid rgba(220, 38, 38, 0.28);
         color: var(--bad);
-        background: #fff;
+        background: var(--bg-card);
         cursor: pointer;
+        transition: background-color 150ms var(--ease), transform 150ms var(--ease);
       }
-      button:disabled { opacity: 0.45; cursor: not-allowed; }
-      .note { font-size: 0.8rem; color: var(--muted); margin-top: 0.75rem; }
-      footer { font-size: 0.8rem; color: var(--muted); border-top: 1px solid var(--line); padding-top: 0.75rem; }
-      a { color: var(--primary); }
+
+      button:hover:not(:disabled) {
+        background: var(--bad-soft);
+      }
+
+      button:active:not(:disabled) {
+        transform: scale(0.98);
+      }
+
+      button:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
+
+      footer {
+        margin-top: auto;
+        font-size: 13px;
+        color: var(--muted);
+        border-top: 1px solid var(--line);
+        padding-top: 16px;
+      }
     </style>
   </head>
   <body>
-    <h1>SAAKSHI — Verify Capsule</h1>
-    <p class="sub">
-      Checks the hash chain and the Ed25519 signature of a sealed capsule, offline, without
-      trusting the lender who produced it.
-    </p>
+    <div class="wrap">
+      <header class="topbar">
+        <a href="/" class="brand">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <circle cx="12" cy="12" r="9.5" stroke="currentColor" stroke-width="1.5" />
+            <circle cx="12" cy="12" r="5.5" stroke="#b4432c" stroke-width="1.5" />
+            <circle cx="12" cy="12" r="2" fill="#b4432c" />
+          </svg>
+          <span class="brand-name">साक्षी · SAAKSHI</span>
+        </a>
+        <a href="/" class="back-link">Back to SAAKSHI</a>
+      </header>
 
-    <div class="card">
-      <div id="drop-zone">
-        <label for="capsule-file">Drop the capsule .zip here, or choose a file</label>
-        <input type="file" id="capsule-file" accept=".zip,application/zip" />
+      <div class="page-head">
+        <h1>Verify a sealed capsule</h1>
+        <p class="sub">
+          Checks the SHA-256 hash chain and Ed25519 signature of a sealed capsule, offline, without
+          trusting the lender who produced it.
+        </p>
       </div>
-    </div>
 
-    <div class="card" id="result" hidden>
-      <div id="result-head"></div>
-      <div id="summary"></div>
-      <p class="note">
-        A capsule can only verify if every artifact hash matches, the chain recomputes to the same
-        root, and the manifest signature checks out against the embedded public key.
-      </p>
-      <button id="tamper-btn" type="button" disabled>Run tamper demo (flip one bit)</button>
-    </div>
+      <div class="card">
+        <div id="drop-zone">
+          <label for="capsule-file">Drop the capsule .zip here, or choose a file</label>
+          <input type="file" id="capsule-file" accept=".zip,application/zip" />
+        </div>
+      </div>
 
-    <footer>
-      This page runs entirely in your browser with no network access and no analytics.
-      Verification tells you the record has not changed since it was sealed. It does not, on its
-      own, establish legal admissibility — that is for a court, and Part B of the certificate must
-      be completed by an expert.
-      <br /><br />
-      <a href="/">← Back to SAAKSHI</a>
-    </footer>
+      <div class="card" id="result" hidden>
+        <div id="result-head"></div>
+        <div id="summary"></div>
+        <p class="note">
+          A capsule verifies only if every artifact hash matches, the chain recomputes to the same
+          root, and the manifest signature checks out against the embedded public key.
+        </p>
+        <button id="tamper-btn" type="button" disabled>Run tamper demo (flip one bit)</button>
+      </div>
+
+      <footer>
+        This page runs entirely in your browser with no network access and no analytics.
+        Verification proves the record has not changed since it was sealed; legal admissibility
+        remains for a court, with Part B of the certificate completed by an expert.
+      </footer>
+    </div>
 
     <script src="verify-lib.js"></script>
     <script src="verify.js"></script>

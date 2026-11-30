@@ -12,78 +12,25 @@ import type { CaseInfo } from './state/case';
 import { CaseSetup } from './screens/CaseSetup';
 import { StateScreen } from './screens/StateScreen';
 import { StepIndicator } from './components/StepIndicator';
-import { requestPersistentStorage, type PersistenceState } from './lib/db/idb';
+import { PendulumHero } from './components/PendulumHero';
+import { LandingSections } from './components/LandingSections';
+import {
+  AlertTriangleIcon,
+  SaakshiMark,
+  ShieldCheckIcon,
+} from './components/Icons';
 
 type View = 'HOME' | 'SETUP' | 'FLOW';
 
-interface HealthStatus {
-  ok: boolean;
-  version: string;
-  speech: {
-    tts: boolean;
-    asr: boolean;
-  };
-}
-
-interface SpeechCapabilities {
-  tts: 'Sarvam' | 'Browser' | 'Off';
-  asr: 'Auto' | 'Witness';
-}
-
-function detectSpeechCapabilities(health: HealthStatus | null): SpeechCapabilities {
-  // TTS priority: Sarvam (server) -> Browser speechSynthesis -> Off
-  let tts: 'Sarvam' | 'Browser' | 'Off' = 'Off';
-  if (health?.speech.tts) {
-    tts = 'Sarvam';
-  } else if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-    tts = 'Browser';
-  }
-
-  // ASR: Auto (if server ASR or browser SpeechRecognition available) -> Witness
-  let asr: 'Auto' | 'Witness' = 'Witness';
-  if (health?.speech.asr) {
-    asr = 'Auto';
-  } else if (typeof window !== 'undefined') {
-    const SpeechRecognition = (window as unknown as Record<string, unknown>).SpeechRecognition ||
-      (window as unknown as Record<string, unknown>).webkitSpeechRecognition;
-    if (SpeechRecognition) {
-      asr = 'Auto';
-    }
-  }
-
-  return { tts, asr };
-}
-
 function App() {
-  const [health, setHealth] = useState<HealthStatus | null>(null);
   const [isSecure, setIsSecure] = useState(true);
-  const [loading, setLoading] = useState(true);
 
   const [view, setView] = useState<View>('HOME');
   const [caseInfo, setCaseInfo] = useState<CaseInfo | null>(null);
   const [ctx, setCtx] = useState<ConsentContext>(initialState);
-  const [persistence, setPersistence] = useState<PersistenceState>('unsupported');
 
   useEffect(() => {
-    // Ask once, shortly after first paint. A refusal only means storage is
-    // best-effort, so it never blocks the flow.
-    void requestPersistentStorage().then(setPersistence);
-  }, []);
-
-  useEffect(() => {
-    // Check secure context
     setIsSecure(window.isSecureContext);
-
-    // Fetch health endpoint
-    fetch('/healthz')
-      .then((res) => res.json())
-      .then((data: HealthStatus) => {
-        setHealth(data);
-        setLoading(false);
-      })
-      .catch(() => {
-        setLoading(false);
-      });
   }, []);
 
   const dispatch = useCallback((event: ConsentEvent) => {
@@ -91,32 +38,47 @@ function App() {
   }, []);
 
   const resetToHome = useCallback(() => {
-    // Leaving an in-progress case discards it, so make it deliberate.
     if (view === 'FLOW' && !window.confirm(t('confirmBack'))) return;
     setCtx(initialState);
     setCaseInfo(null);
     setView('HOME');
   }, [view]);
 
-  const speech = detectSpeechCapabilities(health);
-
   return (
-    <div className="app">
-      <header className="app-header">
-        <h1 className="app-title">
-          <span className="title-hi">{hi.title}</span>
-          <span className="title-en">{en.title}</span>
-        </h1>
-        <p className="app-purpose">
-          <span className="purpose-hi">{hi.purpose}</span>
-          <br />
-          <span className="purpose-en">{en.purpose}</span>
-        </p>
+    <div className={view === 'HOME' ? 'app app-home' : 'app'}>
+      <header className={view === 'HOME' ? 'topbar topbar-overlay' : 'topbar'}>
+        <button type="button" className="brand" onClick={resetToHome}>
+          <SaakshiMark size={24} />
+          <span className="brand-text">
+            <span className="brand-hi">{hi.title}</span>
+            <span className="brand-en">{en.title}</span>
+          </span>
+        </button>
+
+        <nav className="topbar-nav" aria-label="Primary">
+          {view === 'HOME' && (
+            <div className="topbar-anchors">
+              <a href="#what-we-do" className="nav-link">
+                What we do
+              </a>
+              <a href="#process" className="nav-link">
+                Process
+              </a>
+              <a href="#who-we-are" className="nav-link">
+                Who we are
+              </a>
+            </div>
+          )}
+          <a href="/verify/" className="nav-link">
+            <ShieldCheckIcon size={16} />
+            <span>Verify a capsule</span>
+          </a>
+        </nav>
       </header>
 
       {!isSecure && (
         <div className="banner banner-warning" role="alert">
-          <span className="banner-icon">⚠️</span>
+          <AlertTriangleIcon size={18} className="banner-icon" />
           <div>
             <p className="banner-hi">{hi.secureContextWarning}</p>
             <p className="banner-en">{en.secureContextWarning}</p>
@@ -125,71 +87,10 @@ function App() {
       )}
 
       {view === 'HOME' && (
-        <main className="app-main">
-        <button
-          className="btn-primary"
-          onClick={() => setView('SETUP')}
-          aria-label={en.startNewConsent}
-        >
-          <span className="btn-icon">🎙️</span>
-          <span className="btn-text">
-            <span className="btn-hi">{hi.startNewConsent}</span>
-            <span className="btn-en">{en.startNewConsent}</span>
-          </span>
-        </button>
-
-        <div className="status-chips" aria-label="System status">
-          <div className="chip" title="Voice output mode">
-            <span className="chip-label">Voice:</span>
-            <span className={`chip-value chip-${speech.tts.toLowerCase()}`}>
-              {speech.tts}
-            </span>
-          </div>
-          <div className="chip" title="Comprehension check mode">
-            <span className="chip-label">Check:</span>
-            <span className={`chip-value chip-${speech.asr.toLowerCase()}`}>
-              {speech.asr}
-            </span>
-          </div>
-          <div className="chip" title="Secure context status">
-            <span className="chip-label">Secure:</span>
-            <span className={`chip-value ${isSecure ? 'chip-yes' : 'chip-no'}`}>
-              {isSecure ? 'Yes' : 'No'}
-            </span>
-          </div>
-          <div
-            className="chip"
-            title="Persistent storage: whether the browser has promised not to evict this record under storage pressure"
-          >
-            <span className="chip-label">Storage:</span>
-            <span
-              className={`chip-value ${persistence === 'granted' ? 'chip-yes' : 'chip-witness'}`}
-            >
-              {persistence === 'granted'
-                ? 'Persistent'
-                : persistence === 'denied'
-                  ? 'Best-effort'
-                  : 'Unknown'}
-            </span>
-          </div>
-        </div>
-
-        {loading && (
-          <p className="loading-text">Checking system status…</p>
-        )}
-
-        {!loading && health && (
-          <p className="version-text">
-            SAAKSHI v{health.version}
-          </p>
-        )}
-
-        {!loading && !health && (
-          <p className="offline-text">
-            Running in offline mode — browser fallbacks active
-          </p>
-        )}
-      </main>
+        <>
+          <PendulumHero onStartConsent={() => setView('SETUP')} />
+          <LandingSections onStartConsent={() => setView('SETUP')} />
+        </>
       )}
 
       {view === 'SETUP' && (
@@ -217,11 +118,10 @@ function App() {
       )}
 
       <footer className="app-footer">
-        <p>
-          <a href="/verify/" className="verify-link">
-            Verify a capsule
-          </a>
-        </p>
+        <span>Section 63(4) aligned consent capsule</span>
+        <a href="/verify/" className="verify-link">
+          Offline capsule verifier
+        </a>
       </footer>
     </div>
   );

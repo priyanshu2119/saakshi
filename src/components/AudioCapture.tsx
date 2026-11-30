@@ -9,6 +9,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ClipRecorder, extensionFor, type CaptureError, type Recording } from '../lib/capture/recorder';
 import { putClip } from '../lib/db/idb';
+import { CheckIcon, MicIcon, StopSquareIcon } from './Icons';
 
 interface Props {
   label: string;
@@ -59,8 +60,6 @@ export function AudioCapture({
       setStatus('done');
       onRecorded(recording);
 
-      // Best effort: a private-mode browser may refuse IndexedDB, and losing the
-      // mirror must not lose the recording that is already in memory.
       void putClip(clipKey, recording.blob, {
         mimeType: recording.mimeType,
         extension: extensionFor(recording.mimeType),
@@ -93,8 +92,6 @@ export function AudioCapture({
     timerRef.current = window.setInterval(() => {
       const seconds = Math.floor((Date.now() - startedAt) / 1000);
       setElapsed(seconds);
-      // Hard cap: the spec fixes these lengths, and an over-long clip would not
-      // fit the REST limits of the speech service anyway.
       if (seconds >= maxSeconds) void finish();
     }, 250);
   }
@@ -111,11 +108,13 @@ export function AudioCapture({
       <div className="capture-head">
         <span className="capture-label">{label}</span>
         <span className="capture-hint">
+          {status === 'recording' && <span className="status-dot dot-accent" aria-hidden="true" />}
+          {status === 'done' && <span className="status-dot dot-ok" aria-hidden="true" />}
           {status === 'recording'
             ? `${elapsed}s / ${maxSeconds}s`
             : status === 'done'
-              ? 'recorded'
-              : `up to ${maxSeconds}s`}
+              ? 'Recorded'
+              : `Up to ${maxSeconds}s`}
         </span>
       </div>
 
@@ -126,7 +125,8 @@ export function AudioCapture({
               Discard
             </button>
             <button type="button" className="btn-primary btn-compact" onClick={finish}>
-              Stop and keep
+              <StopSquareIcon size={16} />
+              <span>Stop and keep</span>
             </button>
           </>
         ) : (
@@ -136,7 +136,8 @@ export function AudioCapture({
             onClick={start}
             disabled={disabled}
           >
-            {status === 'done' ? '✓ Record again' : '🎙 Record'}
+            {status === 'done' ? <CheckIcon size={16} /> : <MicIcon size={16} />}
+            <span>{status === 'done' ? 'Record again' : 'Record'}</span>
           </button>
         )}
       </div>

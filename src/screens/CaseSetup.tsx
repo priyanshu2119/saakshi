@@ -3,6 +3,7 @@ import { t } from '../i18n';
 import { seedFacts } from '../data/seed';
 import { calculateEMI } from '../lib/loan';
 import type { CaseInfo } from '../state/case';
+import { CheckIcon } from '../components/Icons';
 
 interface Props {
   onStart: (info: CaseInfo) => void;
@@ -188,8 +189,8 @@ export function CaseSetup({ onStart, onCancel }: Props) {
           className={mockVerified ? 'btn-secondary btn-verified' : 'btn-secondary'}
           onClick={() => setMockVerified((v) => !v)}
         >
-          {mockVerified ? '✓ ' : ''}
-          {t('verifyAadhaar')}
+          {mockVerified && <CheckIcon size={16} />}
+          <span>{t('verifyAadhaar')}</span>
         </button>
         {errors.identity && <span className="field-error">{errors.identity}</span>}
       </section>
