@@ -65,7 +65,8 @@ SAAKSHI is designed to run in offline or low-connectivity field conditions:
 | BSA s.63(4) certificate | Done. Part A filled, Part B left blank for an expert |
 | Static verify page | Done. Offline, drag-and-drop, with an in-memory tamper demo |
 | Audio/video capture | Done. WebM/Opus or MP4 per browser support, 15 s / 30 s caps |
-| Sarvam TTS/ASR | Server routes done; TTS works, ASR is wired for capture |
+| Sarvam TTS/ASR | Done. Server routes with live Sarvam speech; raw-PCM tap feeds ASR, browser fallbacks when no key |
+| Quality gates | ESLint (react-hooks + typescript-eslint), strict TypeScript, 180 tests — all enforced in CI |
 | Operator dashboard | Not built (P1) |
 | Offline service worker | Not built (P1) |
 
