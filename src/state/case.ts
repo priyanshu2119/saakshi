@@ -15,7 +15,7 @@ export interface IdentityCheck {
 
 /**
  * Everything the operator gathers before the consent flow starts.
- * Shape mirrors CaseRecord in SPEC.md section 4 so M5+ can store it as-is.
+ * Shape mirrors CaseRecord in SPEC.md section 4 so it can be stored as-is.
  */
 export interface CaseInfo {
   subject_name: string;

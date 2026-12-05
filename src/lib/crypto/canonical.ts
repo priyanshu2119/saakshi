@@ -33,18 +33,3 @@ export function canonicalBytes(value: unknown): Uint8Array {
   const json = canonicalJSON(value);
   return new TextEncoder().encode(json);
 }
-
-/**
- * Check if a value is JSON-serializable
- * 
- * @param value - Value to check
- * @returns true if value can be canonicalized
- */
-export function isJSONSerializable(value: unknown): boolean {
-  try {
-    canonicalJSON(value);
-    return true;
-  } catch {
-    return false;
-  }
-}

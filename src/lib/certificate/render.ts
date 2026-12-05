@@ -35,7 +35,7 @@ export interface CertificateInput {
   outcome: string;
   rootChain: string;
   artifacts: CertificateArtifact[];
-  keyId: string;
+  keyId?: string;
   publicKey: string;
   createdAt: string;
   asrMode: string;
@@ -240,7 +240,7 @@ ${hashRows}
 <div class="kv"><span class="k">Device (as reported)</span><span class="v">${dash(input.deviceLabel)}</span></div>
 <div class="kv"><span class="k">Hash algorithm</span><span class="v">SHA-256</span></div>
 <div class="kv"><span class="k">Hash value (chain root)</span><span class="v">${esc(input.rootChain)}</span></div>
-<div class="kv"><span class="k">Signing key id</span><span class="v">${esc(input.keyId)}</span></div>
+<div class="kv"><span class="k">Signing key id</span><span class="v">${esc(input.keyId ?? 'not recorded')}</span></div>
 <div class="kv"><span class="k">Public key</span><span class="v">${esc(input.publicKey)}</span></div>
 
 <p class="field" style="margin-top:14px;">

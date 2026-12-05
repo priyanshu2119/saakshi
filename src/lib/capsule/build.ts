@@ -13,36 +13,15 @@ import { bytesToHex } from '../crypto/hash';
 import { canonicalJSON } from '../crypto/canonical';
 import { chainArtifacts } from '../crypto/chain';
 import { createSigner } from '../crypto/sign';
+import type { CapsuleManifest } from './types';
+
+export type { CapsuleManifest } from './types';
 
 export interface Artifact {
   id: string;
   filename: string;
   data: Uint8Array;
   mimeType: string;
-}
-
-export interface CapsuleManifest {
-  version: string;
-  capsuleId: string;
-  createdAt: string;
-  artifacts: Array<{
-    id: string;
-    filename: string;
-    sha256: string;
-    size: number;
-    mimeType: string;
-  }>;
-  chain: {
-    root: string;
-    links: string[];
-  };
-  signature: {
-    algorithm: string;
-    publicKey: string;
-    /** First 16 hex chars of SHA256(public key). Shown on the certificate Part B. */
-    keyId: string;
-    signature: string;
-  };
 }
 
 export interface BuiltCapsule {
@@ -156,18 +135,4 @@ ${fullManifest.createdAt}
     manifest: fullManifest,
     zip: zipBlob,
   };
-}
-
-/**
- * Download a capsule as a ZIP file
- */
-export function downloadCapsule(capsule: BuiltCapsule, filename?: string): void {
-  const url = URL.createObjectURL(capsule.zip);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename || `capsule-${capsule.manifest.capsuleId}.zip`;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
 }

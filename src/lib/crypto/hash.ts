@@ -34,26 +34,21 @@ export function bytesToHex(bytes: Uint8Array): string {
 }
 
 /**
- * Convert hex string to bytes
+ * Convert hex string to bytes.
+ *
+ * Rejects malformed input instead of silently producing zero bytes: this
+ * function parses untrusted manifest fields, and a quiet NaN would let a
+ * corrupted capsule look structurally valid.
+ *
+ * @throws Error if the string is not even-length lowercase/uppercase hex
  */
 export function hexToBytes(hex: string): Uint8Array {
+  if (hex.length % 2 !== 0 || !/^[0-9a-fA-F]*$/.test(hex)) {
+    throw new Error(`Invalid hex string of length ${hex.length}`);
+  }
   const bytes = new Uint8Array(hex.length / 2);
   for (let i = 0; i < hex.length; i += 2) {
     bytes[i / 2] = parseInt(hex.slice(i, i + 2), 16);
   }
   return bytes;
-}
-
-/**
- * Concatenate multiple byte arrays
- */
-export function concatBytes(...arrays: Uint8Array[]): Uint8Array {
-  const totalLength = arrays.reduce((sum, arr) => sum + arr.length, 0);
-  const result = new Uint8Array(totalLength);
-  let offset = 0;
-  for (const arr of arrays) {
-    result.set(arr, offset);
-    offset += arr.length;
-  }
-  return result;
 }

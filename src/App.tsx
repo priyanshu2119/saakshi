@@ -19,26 +19,32 @@ import { LandingSections } from './components/LandingSections';
  * Loading it lazily keeps that cost away from the consent flow and the verifier,
  * which are the parts that must stay usable on a weak field connection.
  */
-const PendulumHero = lazy(() =>
-  import('./components/PendulumHero').then((module) => ({ default: module.PendulumHero }))
-);
 import {
   AlertTriangleIcon,
   SaakshiMark,
   ShieldCheckIcon,
 } from './components/Icons';
+import { deleteAllClips, requestPersistentStorage, type PersistenceState } from './lib/db/idb';
+
+const PendulumHero = lazy(() =>
+  import('./components/PendulumHero').then((module) => ({ default: module.PendulumHero }))
+);
 
 type View = 'HOME' | 'SETUP' | 'FLOW';
 
 function App() {
-  const [isSecure, setIsSecure] = useState(true);
+  // Read the secure-context flag once at mount; it cannot change mid-session.
+  const [isSecure] = useState(() => typeof window === 'undefined' || window.isSecureContext);
 
   const [view, setView] = useState<View>('HOME');
   const [caseInfo, setCaseInfo] = useState<CaseInfo | null>(null);
   const [ctx, setCtx] = useState<ConsentContext>(initialState);
+  const [persistence, setPersistence] = useState<PersistenceState | null>(null);
 
+  // Ask the browser to keep this origin's storage under pressure, and report
+  // the answer honestly in the footer. A refusal is normal and changes nothing.
   useEffect(() => {
-    setIsSecure(window.isSecureContext);
+    void requestPersistentStorage().then(setPersistence);
   }, []);
 
   const dispatch = useCallback((event: ConsentEvent) => {
@@ -47,6 +53,8 @@ function App() {
 
   const resetToHome = useCallback(() => {
     if (view === 'FLOW' && !window.confirm(t('confirmBack'))) return;
+    // Sensitive audio must not linger on the device after a case is abandoned.
+    void deleteAllClips();
     setCtx(initialState);
     setCaseInfo(null);
     setView('HOME');
@@ -54,6 +62,9 @@ function App() {
 
   return (
     <div className={view === 'HOME' ? 'app app-home' : 'app'}>
+      <a className="skip-link" href="#main-content">
+        Skip to main content
+      </a>
       <header className={view === 'HOME' ? 'topbar topbar-overlay' : 'topbar'}>
         <button type="button" className="brand" onClick={resetToHome}>
           <SaakshiMark size={24} />
@@ -94,6 +105,8 @@ function App() {
         </div>
       )}
 
+      <main id="main-content">
+      <h1 className="sr-only">SAAKSHI — voice-first consent evidence in Hindi</h1>
       {view === 'HOME' && (
         <>
           <Suspense fallback={<div className="pd-hero-placeholder" aria-hidden="true" />}>
@@ -126,9 +139,18 @@ function App() {
           />
         </>
       )}
+      </main>
 
       <footer className="app-footer">
         <span>Section 63(4) aligned consent capsule</span>
+        {persistence && (
+          <span
+            className="storage-chip"
+            title="Whether the browser promised to keep this origin's storage under pressure"
+          >
+            Storage: {persistence === 'granted' ? 'Persistent' : persistence === 'denied' ? 'Best-effort' : 'Unknown'}
+          </span>
+        )}
         <a href="/verify/" className="verify-link">
           Offline capsule verifier
         </a>

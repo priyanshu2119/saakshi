@@ -76,7 +76,6 @@ const MULTIPLIERS = new Map<string, number>([
   ['hazaar', 1000],
   ['hazar', 1000],
   ['hajar', 1000],
-  ['हज़ार', 1000],
   ['लाख', 100000],
   ['lakh', 100000],
   ['lac', 100000],
@@ -95,9 +94,7 @@ const FRACTIONS = new Map<string, number>([
   ['डेढ', 1.5],
   ['dedh', 1.5],
   ['ढाई', 2.5],
-  ['ढाई', 2.5],
   ['dhai', 2.5],
-  ['ढाई', 2.5],
 ]);
 
 const HALF_PREFIX = new Set(['साढ़े', 'साढे', 'sadhe', 'sadhey']);
@@ -319,7 +316,7 @@ export function parseTranscript(transcript: string): ParsedTranscript {
     }
 
     const span: [number, number] = [i, parsed.end];
-    let unit = nearestUnit(tokens, span);
+    const unit = nearestUnit(tokens, span);
     let value = parsed.value;
 
     // "2 percent per month" is 24 percent a year, but only when the monthly unit

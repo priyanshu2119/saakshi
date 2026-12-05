@@ -64,5 +64,8 @@
   "required": "This field is required",
   "numericOnly": "Enter exactly 4 digits",
   "transcript": "What the person said (type or dictate)",
-  "checkUnderstanding": "Check understanding"
+  "checkUnderstanding": "Check understanding",
+  "invalidAmount": "Enter a valid amount (₹1,000 to ₹1 crore)",
+  "invalidRate": "Enter a valid rate (1% to 60%)",
+  "invalidTenure": "Enter a valid tenure (1 to 360 months)"
 }

@@ -2,13 +2,14 @@
  * Record button with a hard time cap and plain-language failures.
  *
  * The Blob this hands back is the exact bytes the browser produced. It is kept in
- * React state for immediate sealing and mirrored into IndexedDB so a reload does
- * not destroy evidence that has already been captured.
+ * React state for immediate sealing and mirrored into IndexedDB; on mount the
+ * mirror is checked so a reload restores an already-captured clip instead of
+ * destroying evidence.
  */
 
 import { useEffect, useRef, useState } from 'react';
-import { ClipRecorder, extensionFor, type CaptureError, type Recording } from '../lib/capture/recorder';
-import { putClip } from '../lib/db/idb';
+import { ClipRecorder, CaptureError, extensionFor, type Recording } from '../lib/capture/recorder';
+import { getClip, putClip } from '../lib/db/idb';
 import { CheckIcon, MicIcon, StopSquareIcon } from './Icons';
 
 interface Props {
@@ -36,12 +37,39 @@ export function AudioCapture({
   const recorderRef = useRef<ClipRecorder | null>(null);
   const timerRef = useRef<number | null>(null);
 
+  // Keep the latest callback in a ref so the restore effect below depends only
+  // on clipKey and does not re-run on every parent render.
+  const onRecordedRef = useRef(onRecorded);
+  useEffect(() => {
+    onRecordedRef.current = onRecorded;
+  }, [onRecorded]);
+
   useEffect(() => {
     return () => {
       if (timerRef.current !== null) window.clearInterval(timerRef.current);
       recorderRef.current?.cancel();
     };
   }, []);
+
+  // Restore a clip mirrored before a reload. The WAV processing copy is not
+  // persisted, so transcription falls back to the typed path after a restore.
+  useEffect(() => {
+    let cancelled = false;
+    void getClip(clipKey)
+      .then((record) => {
+        if (cancelled || !record) return;
+        setStatus('done');
+        onRecordedRef.current({
+          blob: record.blob,
+          mimeType: record.meta.mimeType,
+          durationMs: record.meta.durationMs,
+        });
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [clipKey]);
 
   function stopTimer() {
     if (timerRef.current !== null) {
@@ -79,9 +107,9 @@ export function AudioCapture({
     try {
       await recorder.start(withVideo);
     } catch (error) {
-      const captureError = error as CaptureError;
+      const message = error instanceof CaptureError ? error.message : 'Recording could not start.';
       setStatus('error');
-      setProblem(captureError.message ?? 'Recording could not start.');
+      setProblem(message);
       return;
     }
 

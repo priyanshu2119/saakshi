@@ -13,6 +13,9 @@
 
 const SARVAM_BASE = 'https://api.sarvam.ai';
 
+/** Upstream calls must not pin a request forever if the service hangs. */
+const UPSTREAM_TIMEOUT_MS = 30_000;
+
 export class SpeechError extends Error {
   constructor(code, status, snippet) {
     super(code);
@@ -55,6 +58,7 @@ export async function synthesize({ text, lang, apiKey, model, speaker, fetchImpl
       'content-type': 'application/json',
     },
     body: JSON.stringify(documented),
+    signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
   });
 
   if (response.status >= 400 && response.status < 500) {
@@ -66,6 +70,7 @@ export async function synthesize({ text, lang, apiKey, model, speaker, fetchImpl
         'content-type': 'application/json',
       },
       body: JSON.stringify(legacy),
+      signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
     });
   }
 
@@ -111,6 +116,7 @@ export async function transcribe({ buffer, mimeType, lang, apiKey, model, fetchI
     method: 'POST',
     headers: { 'api-subscription-key': apiKey },
     body: form,
+    signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
   });
 
   const raw = await response.text();

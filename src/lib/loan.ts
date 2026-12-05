@@ -3,6 +3,59 @@
  * Implements reducing balance EMI calculation
  */
 
+/** Bounds for operator-entered loan figures, enforced at submit time. */
+export const LOAN_LIMITS = {
+  minPrincipal: 1000,
+  maxPrincipal: 10_000_000,
+  minRate: 1,
+  maxRate: 60,
+  minTenure: 1,
+  maxTenure: 360,
+} as const;
+
+export type LoanFieldError = 'invalidAmount' | 'invalidRate' | 'invalidTenure';
+
+export interface LoanInputErrors {
+  principal?: LoanFieldError;
+  annualRate?: LoanFieldError;
+  tenureMonths?: LoanFieldError;
+}
+
+/**
+ * Validate the three operator-entered loan figures before they are sealed as
+ * evidence. HTML min/max attributes alone are not a boundary: the form is
+ * submitted programmatically and Number('') silently becomes 0.
+ */
+export function validateLoanInputs(
+  principal: number,
+  annualRate: number,
+  tenureMonths: number
+): LoanInputErrors {
+  const errors: LoanInputErrors = {};
+  if (
+    !Number.isFinite(principal) ||
+    principal < LOAN_LIMITS.minPrincipal ||
+    principal > LOAN_LIMITS.maxPrincipal
+  ) {
+    errors.principal = 'invalidAmount';
+  }
+  if (
+    !Number.isFinite(annualRate) ||
+    annualRate < LOAN_LIMITS.minRate ||
+    annualRate > LOAN_LIMITS.maxRate
+  ) {
+    errors.annualRate = 'invalidRate';
+  }
+  if (
+    !Number.isInteger(tenureMonths) ||
+    tenureMonths < LOAN_LIMITS.minTenure ||
+    tenureMonths > LOAN_LIMITS.maxTenure
+  ) {
+    errors.tenureMonths = 'invalidTenure';
+  }
+  return errors;
+}
+
 /**
  * Calculate EMI using reducing balance method
  * Formula: EMI = P * r * (1+r)^n / ((1+r)^n - 1)

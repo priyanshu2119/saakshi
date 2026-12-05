@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { t } from '../i18n';
 import { seedFacts } from '../data/seed';
-import { calculateEMI } from '../lib/loan';
+import { calculateEMI, validateLoanInputs } from '../lib/loan';
 import type { CaseInfo } from '../state/case';
 import { CheckIcon } from '../components/Icons';
 
@@ -12,7 +12,7 @@ interface Props {
 
 const ID_TYPES = ['आधार / Aadhaar', 'वोटर ID / Voter ID', 'ड्राइविंग लाइसेंस / DL', 'अन्य / Other'];
 
-type ErrorMap = Partial<Record<'subject' | 'operator' | 'witness' | 'last4' | 'identity', string>>;
+type ErrorMap = Partial<Record<'subject' | 'operator' | 'witness' | 'last4' | 'identity' | 'principal' | 'rate' | 'tenure', string>>;
 
 export function CaseSetup({ onStart, onCancel }: Props) {
   // Operator identity fields use plain inputs so OS dictation can fill them.
@@ -41,6 +41,10 @@ export function CaseSetup({ onStart, onCancel }: Props) {
     if (witnessName.trim().length < 2) next.witness = t('required');
     if (!/^\d{4}$/.test(witnessIdLast4)) next.last4 = t('numericOnly');
     if (!mockVerified) next.identity = t('required');
+    const loanErrors = validateLoanInputs(principal, annualRate, tenureMonths);
+    if (loanErrors.principal) next.principal = t(loanErrors.principal);
+    if (loanErrors.annualRate) next.rate = t(loanErrors.annualRate);
+    if (loanErrors.tenureMonths) next.tenure = t(loanErrors.tenureMonths);
     return next;
   }
 
@@ -207,6 +211,7 @@ export function CaseSetup({ onStart, onCancel }: Props) {
               value={principal}
               onChange={(e) => setPrincipal(Number(e.target.value) || 0)}
             />
+            {errors.principal && <span className="field-error">{errors.principal}</span>}
           </label>
           <label className="field">
             <span className="field-label">{t('interestRate')} (%)</span>
@@ -218,6 +223,7 @@ export function CaseSetup({ onStart, onCancel }: Props) {
               value={annualRate}
               onChange={(e) => setAnnualRate(Number(e.target.value) || 0)}
             />
+            {errors.rate && <span className="field-error">{errors.rate}</span>}
           </label>
           <label className="field">
             <span className="field-label">{t('tenure')} (months)</span>
@@ -229,6 +235,7 @@ export function CaseSetup({ onStart, onCancel }: Props) {
               value={tenureMonths}
               onChange={(e) => setTenureMonths(Number(e.target.value) || 0)}
             />
+            {errors.tenure && <span className="field-error">{errors.tenure}</span>}
           </label>
           <div className="field field-derived">
             <span className="field-label">{t('monthlyInstalment')}</span>

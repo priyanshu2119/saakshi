@@ -1,7 +1,7 @@
 import express from 'express';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { mkdirSync, writeFileSync, rmSync, readFileSync } from 'node:fs';
 import { createSpeechRouter } from './routes/speech.js';
 import { loadEnv } from './lib/load-env.js';
 
@@ -42,8 +42,10 @@ function resolveDataDir() {
 
 const DATA_DIR = resolveDataDir();
 
-// Version from package.json or default
-const APP_VERSION = '0.1.0';
+// Version read from package.json so the health endpoint cannot drift from it.
+const APP_VERSION = JSON.parse(
+  readFileSync(new URL('../package.json', import.meta.url), 'utf8')
+).version;
 
 // Security headers
 app.use((req, res, next) => {

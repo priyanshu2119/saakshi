@@ -1,17 +1,17 @@
 import { useState, type ReactNode } from 'react';
-import JSZip from 'jszip';
 import { t } from '../i18n';
 import type { ConsentContext, ConsentEvent, ConsentOutcome } from '../state/machine';
 import type { CaseInfo } from '../state/case';
 import { evaluate, allFactsPresent } from '../lib/rubric';
 import type { FactResult } from '../lib/rubric/types';
 import { SEED_RUBRIC } from '../data/rubricConfig';
-import { buildCapsule } from '../lib/capsule/build';
-import { renderCertificate } from '../lib/certificate/render';
+import { sealCase } from '../lib/capsule/seal-case';
 import { speak, stopSpeaking, type TtsMode } from '../lib/speech/tts';
 import { transcribe } from '../lib/speech/asr';
-import { blobToBytes, extensionFor, type Recording } from '../lib/capture/recorder';
+import type { Recording } from '../lib/capture/recorder';
 import { AudioCapture } from '../components/AudioCapture';
+import { downloadBlob } from '../lib/download';
+import { ASSENT_MAX_SECONDS, TEACHBACK_MAX_SECONDS } from '../lib/version';
 import {
   ArrowLeftIcon,
   DownloadIcon,
@@ -56,17 +56,16 @@ function statusLabel(status: FactResult['status']): string {
 }
 
 /**
- * Stub screens for every state after CASE_SETUP.
- * M1 only proves routing and that illegal transitions are unreachable;
- * capture, speech, the rubric and sealing land in later milestones.
+ * Operator screens for every state after CASE_SETUP: capture, speech, the
+ * deterministic rubric check, the witness gate, sealing and the certificate.
  */
 export function StateScreen({ ctx, info, dispatch, onBackToStart }: Props) {
   const [ownWords, setOwnWords] = useState(false);
   const [noPrompting, setNoPrompting] = useState(false);
   const [noPressure, setNoPressure] = useState(false);
 
-  // Until speech-to-text lands (M3) the operator types what the person said.
-  // The rubric runs on the real text, so this is a genuine check, not a placeholder.
+  // The operator can type or correct what the person said. The rubric runs on
+  // the real text, so typing is a genuine check, not a placeholder.
   const [transcript, setTranscript] = useState('');
   const [results, setResults] = useState<FactResult[] | null>(null);
 
@@ -76,6 +75,7 @@ export function StateScreen({ ctx, info, dispatch, onBackToStart }: Props) {
     certificateHtml: string;
   } | null>(null);
   const [sealing, setSealing] = useState(false);
+  const [sealError, setSealError] = useState<string | null>(null);
 
   const [ttsMode, setTtsMode] = useState<TtsMode | null>(null);
   const [speaking, setSpeaking] = useState(false);
@@ -140,143 +140,47 @@ export function StateScreen({ ctx, info, dispatch, onBackToStart }: Props) {
     dispatch({ type: 'COMPLETE_TEACHBACK', allFactsPresent: allFactsPresent(evaluated) });
   }
 
-  /**
-   * Seal the case into a capsule and hand the operator the file.
-   *
-   * Each artifact is serialised once and that exact byte string is what gets
-   * hashed, so nothing is re-encoded between sealing and verification.
-   */
+  /** Seal the case via the testable sealCase module and hand the operator the file. */
   async function sealCapsule() {
     if (!info) return;
     setSealing(true);
+    setSealError(null);
     try {
-      const enc = new TextEncoder();
-      const json = (value: unknown) => enc.encode(JSON.stringify(value, null, 2));
-
-      // Audio sits alongside the JSON, in recording order. Numbering is applied
-      // after the list is built so a missing recording never leaves a gap.
-      const parts: Array<{ id: string; base: string; ext: string; mime: string; data: Uint8Array }> = [
-        { id: 'case_facts', base: 'case_facts', ext: 'json', mime: 'application/json', data: json(info.facts) },
-      ];
-
-      for (const [key, clip] of Object.entries(clips)) {
-        parts.push({
-          id: key,
-          base: key,
-          ext: extensionFor(clip.mimeType),
-          mime: clip.mimeType,
-          data: await blobToBytes(clip.blob),
-        });
-      }
-
-      parts.push(
-        {
-          id: 'teachback_transcript',
-          base: 'teachback_transcript',
-          ext: 'json',
-          mime: 'application/json',
-          data: json({ attempt: ctx.attempt, prompted: ctx.attempt > 1, transcript }),
-        },
-        { id: 'rubric_results', base: 'rubric_results', ext: 'json', mime: 'application/json', data: json(results ?? []) },
-        {
-          id: 'witness',
-          base: 'witness',
-          ext: 'json',
-          mime: 'application/json',
-          data: json({ witness: info.witness, override: Boolean(ctx.witnessOverride), outcome: ctx.outcome ?? null }),
-        },
-        {
-          id: 'metadata',
-          base: 'metadata',
-          ext: 'json',
-          mime: 'application/json',
-          data: json({
-            app: 'SAAKSHI',
-            version: '0.1.0',
-            subject_name: info.subject_name,
-            place: info.place,
-            operator_name: info.operator_name,
-            identity_check: info.identity_check,
-            attempts: ctx.attempt,
-            outcome: ctx.outcome ?? null,
-            recorded_clips: Object.keys(clips),
-            sealed_at: new Date().toISOString(),
-            note: 'Times and place are as reported by the device and were not independently verified.',
-          }),
-        }
-      );
-
-      const artifacts = parts.map((part, index) => ({
-        id: part.id,
-        filename: `${String(index + 1).padStart(3, '0')}_${part.base}.${part.ext}`,
-        mimeType: part.mime,
-        data: part.data,
-      }));
-
-      const built = await buildCapsule(crypto.randomUUID(), artifacts);
-
-      // The certificate is derived from the finished manifest, so it cannot be
-      // part of the hash chain. It lives beside the chain, not inside it.
-      const certificateHtml = renderCertificate({
-        subjectName: info.subject_name,
-        place: info.place,
-        operatorName: info.operator_name,
-        witness: {
-          name: info.witness.name,
-          relation: info.witness.relation,
-          idType: info.witness.id_type,
-          idLast4: info.witness.id_last4,
-        },
-        facts: info.facts,
-        results: results ?? [],
-        attempts: ctx.attempt,
-        outcome:
-          ctx.outcome ?? (ctx.factsPresent ? 'CONFIRMED_BY_TEACHBACK' : 'NOT_CONFIRMED'),
-        rootChain: built.manifest.chain.root,
-        artifacts: built.manifest.artifacts.map((a, index) => ({
-          seq: index + 1,
-          filename: a.filename,
-          sha256: a.sha256,
-        })),
-        keyId: built.manifest.signature.keyId,
-        publicKey: built.manifest.signature.publicKey,
-        createdAt: built.manifest.createdAt,
-        asrMode:
-          asrSource === 'sarvam'
-            ? 'sarvam saaras:v4 (automatic)'
-            : asrSource === 'sarvam-edited'
-              ? 'sarvam saaras:v4, operator-corrected'
-              : transcript.trim()
-                ? 'typed or dictated (no cloud speech)'
-                : 'none',
-        appVersion: '0.1.0',
+      const sealedCase = await sealCase({
+        info,
+        clips,
+        transcript,
+        results,
+        attempt: ctx.attempt,
+        outcome: ctx.outcome ?? null,
+        witnessOverride: Boolean(ctx.witnessOverride),
+        factsPresent: ctx.factsPresent,
+        asrSource,
+        capsuleId: crypto.randomUUID(),
         deviceLabel: /Mobi|Android/i.test(navigator.userAgent) ? 'Mobile' : 'Desktop',
+        sealedAt: new Date().toISOString(),
       });
 
-      // Add the certificate into the same zip so one file carries both.
-      const zipWithCert = await JSZip.loadAsync(built.zip);
-      zipWithCert.file('certificate.html', certificateHtml);
-      const finalZip = await zipWithCert.generateAsync({ type: 'blob' });
+      downloadBlob(sealedCase.zip, sealedCase.filename);
 
-      const filename = `saakshi-${built.manifest.capsuleId.slice(0, 8)}.zip`;
-
-      const url = URL.createObjectURL(finalZip);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = filename;
-      link.click();
-      URL.revokeObjectURL(url);
-
-      setSealed({ root: built.manifest.chain.root, filename, certificateHtml });
+      setSealed({
+        root: sealedCase.root,
+        filename: sealedCase.filename,
+        certificateHtml: sealedCase.certificateHtml,
+      });
       dispatch({ type: 'SEAL_CAPSULE' });
+    } catch (error) {
+      // A sealing failure must be visible: the operator needs to know nothing
+      // was downloaded, rather than facing an unhandled rejection.
+      setSealError(error instanceof Error ? error.message : 'Sealing failed unexpectedly.');
     } finally {
       setSealing(false);
     }
   }
 
-  let title = '';
-  let body: ReactNode = null;
-  let actions: ReactNode = null;
+  let title: string;
+  let body: ReactNode;
+  let actions: ReactNode;
 
   switch (ctx.state) {
     case 'PRECONSENT_NOTICE':
@@ -369,7 +273,7 @@ export function StateScreen({ ctx, info, dispatch, onBackToStart }: Props) {
           <AudioCapture
             label="Assent recording"
             clipKey="assent_av"
-            maxSeconds={15}
+            maxSeconds={ASSENT_MAX_SECONDS}
             withVideo
             onRecorded={(recording) => setClips((prev) => ({ ...prev, assent_av: recording }))}
           />
@@ -424,7 +328,7 @@ export function StateScreen({ ctx, info, dispatch, onBackToStart }: Props) {
           <AudioCapture
             label="Teach-back recording"
             clipKey={`teachback_${ctx.attempt}_av`}
-            maxSeconds={30}
+            maxSeconds={TEACHBACK_MAX_SECONDS}
             withVideo
             onRecorded={(recording) => {
               setClips((prev) => ({ ...prev, [`teachback_${ctx.attempt}_av`]: recording }));
@@ -432,11 +336,15 @@ export function StateScreen({ ctx, info, dispatch, onBackToStart }: Props) {
             }}
           />
           {transcribing && (
-            <p className="screen-hint" role="status">
+            <p className="screen-hint" role="status" aria-live="polite">
               Transcribing the recording…
             </p>
           )}
-          {asrNote && <p className="screen-hint">{asrNote}</p>}
+          {asrNote && (
+            <p className="screen-hint" role="status" aria-live="polite">
+              {asrNote}
+            </p>
+          )}
         </>
       );
       actions = (
@@ -455,7 +363,7 @@ export function StateScreen({ ctx, info, dispatch, onBackToStart }: Props) {
       title = t('checking');
       body = (
         <>
-          <p className={`verdict ${ctx.factsPresent ? 'verdict-ok' : 'verdict-bad'}`}>
+          <p className={`verdict ${ctx.factsPresent ? 'verdict-ok' : 'verdict-bad'}`} aria-live="polite">
             {ctx.factsPresent ? 'All facts PRESENT' : 'At least one fact not PRESENT'}
           </p>
           {results && (
@@ -506,7 +414,7 @@ export function StateScreen({ ctx, info, dispatch, onBackToStart }: Props) {
       title = t('witnessGate');
       body = (
         <>
-          <p className="alert-text" lang="hi">
+          <p className="alert-text" lang="hi" role="alert">
             {t('witnessAlertMessage')}
           </p>
           <p className="screen-hint">
@@ -643,7 +551,16 @@ export function StateScreen({ ctx, info, dispatch, onBackToStart }: Props) {
               carry that verdict rather than claim understanding.
             </p>
           )}
-          {sealing && <p className="screen-hint">Sealing…</p>}
+          {sealing && (
+            <p className="screen-hint" role="status" aria-live="polite">
+              Sealing…
+            </p>
+          )}
+          {sealError && (
+            <p className="verdict verdict-bad" role="alert">
+              Sealing failed: {sealError} Nothing was downloaded. Try again.
+            </p>
+          )}
         </>
       );
       actions = (
@@ -686,15 +603,12 @@ export function StateScreen({ ctx, info, dispatch, onBackToStart }: Props) {
             <button
               type="button"
               className="btn-secondary"
-              onClick={() => {
-                const blob = new Blob([sealed.certificateHtml], { type: 'text/html' });
-                const url = URL.createObjectURL(blob);
-                const link = document.createElement('a');
-                link.href = url;
-                link.download = 'certificate.html';
-                link.click();
-                URL.revokeObjectURL(url);
-              }}
+              onClick={() =>
+                downloadBlob(
+                  new Blob([sealed.certificateHtml], { type: 'text/html' }),
+                  'certificate.html'
+                )
+              }
             >
               <DownloadIcon size={16} />
               <span>Download certificate separately</span>

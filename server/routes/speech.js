@@ -13,6 +13,10 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { synthesize, transcribe, SpeechError, SARVAM_DEFAULTS } from '../lib/sarvam.js';
 
+/** Request limits, named once and used by both the parser and the checks. */
+const MAX_TTS_TEXT_CHARS = 2500;
+const MAX_ASR_BYTES = 12 * 1024 * 1024;
+
 function upstreamFailure(res, err) {
   if (err instanceof SpeechError) {
     return res.status(502).json({ error: err.code, status: err.status, snippet: err.snippet });
@@ -35,7 +39,7 @@ export function createSpeechRouter({ dataDir, env }) {
     const lang = typeof req.body?.lang === 'string' ? req.body.lang : SARVAM_DEFAULTS.lang;
 
     if (text.length === 0) return res.status(400).json({ error: 'empty_text' });
-    if (text.length > 2500) return res.status(413).json({ error: 'text_too_long' });
+    if (text.length > MAX_TTS_TEXT_CHARS) return res.status(413).json({ error: 'text_too_long' });
 
     const model = env.SARVAM_TTS_MODEL || SARVAM_DEFAULTS.ttsModel;
     const speaker = env.SARVAM_TTS_SPEAKER || SARVAM_DEFAULTS.speaker;
@@ -67,13 +71,13 @@ export function createSpeechRouter({ dataDir, env }) {
 
   // Inbound audio is raw bytes rather than multipart: it keeps the server free of
   // a multipart parser, and the outbound call to Sarvam is still multipart.
-  router.post('/asr', raw({ type: () => true, limit: '12mb' }), async (req, res) => {
+  router.post('/asr', raw({ type: () => true, limit: MAX_ASR_BYTES }), async (req, res) => {
     const apiKey = env.SARVAM_API_KEY;
     if (!apiKey) return res.status(503).json({ error: 'key_not_set' });
 
     const buffer = Buffer.isBuffer(req.body) ? req.body : null;
     if (!buffer || buffer.length === 0) return res.status(400).json({ error: 'empty_audio' });
-    if (buffer.length > 12 * 1024 * 1024) return res.status(413).json({ error: 'audio_too_long' });
+    if (buffer.length > MAX_ASR_BYTES) return res.status(413).json({ error: 'audio_too_long' });
 
     const lang = typeof req.query.lang === 'string' ? req.query.lang : SARVAM_DEFAULTS.lang;
     const model = env.SARVAM_ASR_MODEL || SARVAM_DEFAULTS.asrModel;

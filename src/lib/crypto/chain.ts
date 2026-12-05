@@ -16,20 +16,22 @@ export interface Artifact {
 export interface ChainResult {
   /** Individual SHA-256 hashes of each artifact */
   sha256: string[];
-  /** Chain hashes: chain[i] = SHA256(sha256[i] || chain[i-1]) */
+  /** Chain hashes: chain[i] = SHA256(bytes[i] || chain[i-1]) over raw artifact bytes */
   chain: string[];
   /** Root hash (final chain value) */
   root: string;
 }
 
 /**
- * Build a hash chain from a sequence of artifacts
- * 
- * The chain is constructed as:
- * - chain[0] = SHA256(sha256[0] || 0x00...00)  (32 zero bytes)
- * - chain[i] = SHA256(sha256[i] || chain[i-1])
- * 
+ * Build a hash chain from a sequence of artifacts.
+ *
+ * The chain is constructed over the RAW artifact bytes, per TEST_VECTORS.md
+ * section 2:
+ * - chain[0] = SHA256(bytes[0] || 0x00...00)  (32 zero bytes)
+ * - chain[i] = SHA256(bytes[i] || chain[i-1])
+ *
  * This ensures that any modification to any artifact breaks the entire chain.
+ * The verifier reuses this exact function so builder and verifier cannot drift.
  */
 export function chainArtifacts(artifacts: Artifact[]): ChainResult {
   if (artifacts.length === 0) {
@@ -68,28 +70,4 @@ export function chainArtifacts(artifacts: Artifact[]): ChainResult {
     chain: chainHashes,
     root: chainHashes[chainHashes.length - 1]!,
   };
-}
-
-/**
- * Verify a hash chain against a sequence of artifacts
- * 
- * Returns true if the chain is valid, false otherwise.
- */
-export function verifyChain(artifacts: Artifact[], expected: ChainResult): boolean {
-  const actual = chainArtifacts(artifacts);
-  
-  if (actual.sha256.length !== expected.sha256.length) {
-    return false;
-  }
-  
-  for (let i = 0; i < actual.sha256.length; i++) {
-    if (actual.sha256[i] !== expected.sha256[i]) {
-      return false;
-    }
-    if (actual.chain[i] !== expected.chain[i]) {
-      return false;
-    }
-  }
-  
-  return actual.root === expected.root;
 }

@@ -56,15 +56,20 @@ async function speakWithServer(text: string, lang: string): Promise<boolean> {
     const audio = new Audio(url);
     currentAudio = audio;
 
-    await new Promise<void>((resolve, reject) => {
-      audio.onended = () => resolve();
-      audio.onerror = () => reject(new Error('audio playback failed'));
-      void audio.play().catch(reject);
-    });
-
-    URL.revokeObjectURL(url);
-    currentAudio = null;
-    return true;
+    try {
+      await new Promise<void>((resolve, reject) => {
+        audio.onended = () => resolve();
+        audio.onerror = () => reject(new Error('audio playback failed'));
+        void audio.play().catch(reject);
+      });
+      return true;
+    } catch {
+      return false;
+    } finally {
+      // Revoke on every path: a playback failure must not leak the object URL.
+      URL.revokeObjectURL(url);
+      if (currentAudio === audio) currentAudio = null;
+    }
   } catch {
     return false;
   }

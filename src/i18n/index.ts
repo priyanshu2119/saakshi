@@ -16,12 +16,3 @@ export function t(key: TranslationKey, lang: 'hi' | 'en' = 'hi'): string {
   }
   return en[key] || hi[key] || key;
 }
-
-/**
- * Get all translations for a language
- * @param lang - Language code ('hi' or 'en')
- * @returns All translations for the language
- */
-export function getTranslations(lang: 'hi' | 'en' = 'hi') {
-  return lang === 'hi' ? hi : en;
-}

@@ -31,9 +31,18 @@ export type CaptureProblem =
   | 'device-busy'
   | 'unknown';
 
-export interface CaptureError {
-  problem: CaptureProblem;
-  message: string;
+/**
+ * A real Error subclass so callers can narrow with `instanceof` instead of
+ * blind casts, and stack traces survive for debugging.
+ */
+export class CaptureError extends Error {
+  readonly problem: CaptureProblem;
+
+  constructor(problem: CaptureProblem, message: string) {
+    super(message);
+    this.name = 'CaptureError';
+    this.problem = problem;
+  }
 }
 
 /** Ordered by preference, per SPEC 5. First supported wins. */
@@ -68,15 +77,15 @@ function toCaptureError(error: unknown): CaptureError {
   switch (name) {
     case 'NotAllowedError':
     case 'SecurityError':
-      return { problem: 'permission-denied', message: 'Microphone permission was declined.' };
+      return new CaptureError('permission-denied', 'Microphone permission was declined.');
     case 'NotFoundError':
     case 'OverconstrainedError':
-      return { problem: 'no-device', message: 'No microphone or camera was found on this device.' };
+      return new CaptureError('no-device', 'No microphone or camera was found on this device.');
     case 'NotReadableError':
     case 'AbortError':
-      return { problem: 'device-busy', message: 'The microphone is in use by another app.' };
+      return new CaptureError('device-busy', 'The microphone is in use by another app.');
     default:
-      return { problem: 'unknown', message: 'Recording could not start.' };
+      return new CaptureError('unknown', 'Recording could not start.');
   }
 }
 
@@ -94,15 +103,15 @@ export class ClipRecorder {
 
   async start(withVideo = false): Promise<void> {
     if (typeof window !== 'undefined' && !window.isSecureContext) {
-      throw { problem: 'insecure-context', message: 'Recording needs HTTPS (localhost is fine).' } as CaptureError;
+      throw new CaptureError('insecure-context', 'Recording needs HTTPS (localhost is fine).');
     }
     if (!isCaptureSupported()) {
-      throw { problem: 'unsupported', message: 'This browser cannot record audio.' } as CaptureError;
+      throw new CaptureError('unsupported', 'This browser cannot record audio.');
     }
 
     const mimeType = pickMimeType();
     if (!mimeType) {
-      throw { problem: 'unsupported', message: 'No supported recording format on this browser.' } as CaptureError;
+      throw new CaptureError('unsupported', 'No supported recording format on this browser.');
     }
 
     let stream: MediaStream;
@@ -138,7 +147,7 @@ export class ClipRecorder {
   async stop(): Promise<Recording> {
     const recorder = this.recorder;
     if (!recorder || recorder.state === 'inactive') {
-      throw { problem: 'unknown', message: 'Nothing is recording.' } as CaptureError;
+      throw new CaptureError('unknown', 'Nothing is recording.');
     }
 
     const finished = new Promise<void>((resolve) => {
